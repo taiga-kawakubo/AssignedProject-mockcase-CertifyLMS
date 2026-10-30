@@ -48,6 +48,7 @@ class Meeting extends Model
         'one_hour_before_student_email_notified_at',
         'one_hour_before_coach_database_notified_at',
         'one_hour_before_coach_email_notified_at',
+        'google_calendar_event_id',
     ];
 
     protected $casts = [

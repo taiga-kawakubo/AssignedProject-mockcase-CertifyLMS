@@ -9,10 +9,17 @@ use App\Models\Certification;
 use App\Models\CoachAvailability;
 use App\Models\Meeting;
 use App\Models\User;
+use App\Services\GoogleCalendarService;
+use App\Services\GoogleOAuthService;
 use App\Services\MeetingAvailabilityService;
 use Carbon\Carbon;
+use Google\Client;
+use Google\Service\Calendar\FreeBusyCalendar;
+use Google\Service\Calendar\FreeBusyResponse;
+use Google\Service\Calendar\TimePeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Mockery;
 use Tests\TestCase;
 
 class MeetingAvailabilityServiceTest extends TestCase
@@ -121,5 +128,66 @@ class MeetingAvailabilityServiceTest extends TestCase
         // 例外が起きないことを確認
         app(MeetingAvailabilityService::class)->validateSlot($certification, Carbon::parse('2026-06-01 09:00:00'));
         $this->addToAssertionCount(1);
+    }
+
+    public function test_google_calendarと連携済みの場合、_lm_sの面談可能枠に表示されない(): void
+    {
+        // Arrange
+        $now = now()->startOfSecond();
+        $this->travelTo($now);
+
+        $certification = Certification::factory()->published()->create();
+        $coach = User::factory()->coach()->create();
+        $this->attachCoach($certification, $coach);
+
+        $date = Carbon::parse('2026-06-01'); // Monday (dayOfWeek=1)
+        CoachAvailability::factory()->forCoach($coach)->onDay(1)->timeRange('09:00:00', '12:00:00')->create();
+
+        // googleCalendarの予定の設計
+        $credential = $coach->googleCredential()->create([
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'google_sub' => 'test-account-123',
+            'expires_at' => $now->copy()->addHour(),
+            'calendar_id' => 'primary',
+            'connected_at' => $now,
+        ]);
+
+        $busyPeriod = new TimePeriod([
+            'start' => '2026-06-01T10:00:00+09:00',
+            'end' => '2026-06-01T11:00:00+09:00',
+        ]);
+
+        $calendarResult = new FreeBusyCalendar([
+            'busy' => [$busyPeriod],
+            'errors' => [],
+        ]);
+
+        $googleResponse = new FreeBusyResponse([
+            'calendars' => [
+                'primary' => $calendarResult,
+            ],
+        ]);
+
+        $client = Mockery::mock(Client::class, [[]])->makePartial();
+        $client->shouldReceive('execute')
+            ->once()
+            ->andReturn($googleResponse);
+
+        $oauthService = new GoogleOAuthService($client);
+
+        $service = new GoogleCalendarService($oauthService);
+
+        $availabilityService = new MeetingAvailabilityService($service);
+
+        // Act
+        $slots = $availabilityService->slotsForCertification($certification, $date);
+
+        // Assert
+        // 09-10 / 11-12 の 2 枠
+        $this->assertCount(2, $slots);
+        $this->assertSame('2026-06-01T09:00:00+09:00', $slots->get(0)['slot_start']->toIso8601String());
+        $this->assertSame('2026-06-01T11:00:00+09:00', $slots->get(1)['slot_start']->toIso8601String());
+        $this->assertSame(1, $slots->first()['available_coach_count']);
     }
 }

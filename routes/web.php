@@ -47,6 +47,7 @@ use App\Http\Controllers\SectionQuizController;
 use App\Http\Controllers\SectionQuizResultController;
 use App\Http\Controllers\Settings\AvailabilityController as SettingsAvailabilityController;
 use App\Http\Controllers\Settings\AvatarController;
+use App\Http\Controllers\Settings\GoogleCredentialController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SettingsDefaultEnrollmentController;
@@ -684,4 +685,21 @@ Route::middleware('auth')
             ->name('markAsRead');
         Route::get('{notification}', [NotificationController::class, 'show'])
             ->name('show');
+    });
+
+// ============================================================
+// GoogleCalendarの実装 — GoogleCalendarと面談可能時間枠の連携・解除
+// ============================================================
+Route::middleware(['auth', 'role:coach'])
+    ->prefix('settings/google-calendar')
+    ->name('settings.google-calendar.')
+    ->group(function () {
+        Route::get('connect', [GoogleCredentialController::class, 'redirect'])
+            ->name('redirect');
+
+        Route::get('callback', [GoogleCredentialController::class, 'callback'])
+            ->name('callback');
+
+        Route::delete('/', [GoogleCredentialController::class, 'destroy'])
+            ->name('destroy');
     });

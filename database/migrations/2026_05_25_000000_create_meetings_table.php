@@ -44,6 +44,7 @@ return new class extends Migration
             $table->dateTime('one_hour_before_student_email_notified_at')->nullable()->default(null);
             $table->dateTime('one_hour_before_coach_database_notified_at')->nullable()->default(null);
             $table->dateTime('one_hour_before_coach_email_notified_at')->nullable()->default(null);
+            $table->string('google_calendar_event_id')->nullable()->default(null);
 
             $table->timestamps();
 

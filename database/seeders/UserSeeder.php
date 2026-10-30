@@ -29,7 +29,9 @@ use RuntimeException;
  *    - student × withdrawn × 2 (退会、soft delete)
  *
  * Plan / Enrollment 等への紐づけは依存 Seeder(PlanSeeder / EnrollmentSeeder 等) で行う。
- * 本 Seeder は **User + UserStatus** の網羅性のみ担保する(単一責任)。
+ * 本 Seeder は **User + UserStatus　+　GoogleCalendarとの連携** の網羅性を担保する。
+ * coach@certify-lms.test は、連携状態の表示・解除確認用にダミーの認証情報を保有する。
+ * 実際のGoogleカレンダーの予定取得には、OAuth連携で取得した有効な認証情報が必要。
  */
 class UserSeeder extends Seeder
 {
@@ -76,7 +78,7 @@ class UserSeeder extends Seeder
             ])
             ->create();
 
-        User::factory()
+        $googleConnectedCoach = User::factory()
             ->coach()
             ->state([
                 'name' => 'コーチ太郎',
@@ -89,6 +91,15 @@ class UserSeeder extends Seeder
                 'meeting_url' => 'https://meet.google.com/coach-taro-room',
             ])
             ->create();
+
+        $googleConnectedCoach->googleCredential()->create([
+            'access_token' => 'dummy-access-token',
+            'refresh_token' => 'dummy-refresh-token',
+            'expires_at' => $now->copy()->addHour(),
+            'calendar_id' => 'primary',
+            'connected_at' => $now,
+            'google_sub' => 'dummy-google-account-taro',
+        ]);
 
         User::factory()
             ->coach()
