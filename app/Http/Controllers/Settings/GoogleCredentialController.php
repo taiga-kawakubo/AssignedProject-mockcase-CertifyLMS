@@ -13,10 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Googleカレンダーとの連携処理を行う。
- *
- * `redirect` セッションを保存し、そのセッションに基づく認証用のurlの発行し、そのurlへ遷移する。
- * `callback` redirect でユーザーが認証の許可をした後、GoogleCalendarとの連携を行う。
+ * コーチのGoogleカレンダー連携の開始、認可結果の確認と保存、連携解除を扱う。
  */
 class GoogleCredentialController extends Controller
 {

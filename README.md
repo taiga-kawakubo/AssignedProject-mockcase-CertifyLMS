@@ -138,7 +138,7 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 
 ## 環境変数
 
-`.env.example` をコピーするだけで、すべての機能がローカルで動作します（メールは Mailpit に配信されます）。
+`.env.example` をコピーしてローカルの設定を用意します（メールは Mailpit に配信されます）。Googleカレンダー連携には以下の追加設定が必要です。
 
 - `PUSHER_*` — チャットのリアルタイム配信に使用します。有効にする場合は Pusher のキーを取得して設定し、`BROADCAST_DRIVER=pusher` に変更してください。未設定（既定の `BROADCAST_DRIVER=log`）でもメッセージの送受信自体は動作し、相手画面へのリアルタイム反映のみ行われません
 
@@ -146,7 +146,10 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 
 ## Googleカレンダー連携
 
-Googleカレンダー連携の利用には、Google CloudでのOAuthクライアントの作成と、環境変数の設定が必要です。
+1. Google Cloudで Google Calendar API を有効にし、ウェブアプリケーション用の OAuth クライアントを作成します。 [Googleの公式セットアップ手順](https://developers.google.com/identity/protocols/oauth2/web-server#prerequisites)
+2. OAuth クライアントの「承認済みのリダイレクト URI」に、LMSのコールバックURLを登録します。ローカルで `http://localhost:8000` を使う場合は `http://localhost:8000/settings/google-calendar/callback` です。
+3. `.env` の `GOOGLE_CLIENT_ID` と `GOOGLE_CLIENT_SECRET` に発行された値を設定し、`GOOGLE_REDIRECT_URI` を手順2のURLと一致させます。
+4. コーチとしてログインし、設定の面談タブから「Googleカレンダーと連携する」を選びます。
 
 ### 本番運用時の認証情報
 

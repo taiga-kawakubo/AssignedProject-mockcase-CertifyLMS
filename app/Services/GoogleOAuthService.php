@@ -57,6 +57,7 @@ final class GoogleOAuthService
         $client = $this->createClient();
 
         $client->setState($state);
+        // 連携解除後の再連携でもリフレッシュトークンを取得できるよう、再同意を求める。
         $client->setPrompt('consent');
 
         return $client->createAuthUrl();

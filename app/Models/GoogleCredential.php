@@ -9,17 +9,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * コーチ1人につき1件のGoogleカレンダー連携情報を保持する。
+ */
 class GoogleCredential extends Model
 {
     use HasFactory,HasUlids;
 
-    /**
-     * GoogleCalendar のトークンを保存する Model。
-     *
-     * 1 ユーザー = 1 Calendarを取得。
-     *
-     * 関連: User(対象、user_id)call
-     */
     protected $fillable = [
         'user_id',
         'access_token',

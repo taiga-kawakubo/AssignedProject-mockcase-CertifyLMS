@@ -233,7 +233,7 @@ class MeetingController extends Controller
             );
         }
 
-        // GoogleCalendarにLMSで保存された面談を保存する処理を行う。
+        // LMSで予約を確定した後にGoogleへ反映する。同期に失敗しても予約は維持する。
         try {
             $credential = $recipient->googleCredential;
 
@@ -297,7 +297,7 @@ class MeetingController extends Controller
             );
         }
 
-        // GoogleCalendarにLMSで保存された面談を削除する処理を行う。
+        // LMSで取消を確定した後にGoogleへ反映する。同期に失敗しても取消は維持する。
         try {
             $coach = $meeting->coach;
             $credential = $coach?->googleCredential;
@@ -361,8 +361,8 @@ class MeetingController extends Controller
 
     /**
      * 担当コーチ集合のうち、(1) 当該時刻に有効な availability 枠があり、
-     * (2) 当該時刻に reserved / completed の Meeting を持たず、
-     * GoogleCalendarにも予定がないコーチ集合を返す。
+     * (2) 当該時刻に reserved / completed の Meeting を持たないコーチを抽出する。
+     * Googleで予定の重複を確認できたコーチは除外し、未連携・照会失敗時はLMS側の条件で判定する。
      *
      * @return Collection<int, User>
      */

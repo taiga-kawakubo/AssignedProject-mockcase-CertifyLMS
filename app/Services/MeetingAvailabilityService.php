@@ -16,8 +16,8 @@ use Illuminate\Support\Collection;
  * 担当コーチ集合の面談可能時間枠を 60 分単位で展開し、空きスロットを集計する Service。
  *
  * 受講生の予約画面が「該当資格の担当コーチ全員の有効枠 Union」を 1 日単位で取得し、
- * 既存予約済時刻 を除外して各スロットの「予約可能なコーチ数」を返す。受講生にコーチ個別は提示せず、
- * 予約確定時にコーチを自動割当する。
+ * LMSの既存予約やGoogleカレンダーの予定と重なる枠をコーチごとに除外し、
+ * 各スロットの「予約可能なコーチ数」を返す。受講生には人数だけを提示し、予約確定時にコーチを自動割当する。
  */
 final class MeetingAvailabilityService
 {
@@ -30,7 +30,6 @@ final class MeetingAvailabilityService
      *
      * コーチ・認証情報・稼働枠・既存面談をまとめて取得する。
      * Googleの予定は、連携済みコーチごとに問い合わせる。
-
      *
      * @return Collection<int, array{slot_start: Carbon, slot_end: Carbon, available_coach_count: int}>
      */
@@ -54,7 +53,7 @@ final class MeetingAvailabilityService
             ->where('is_active', true)
             ->get();
 
-        // 各コーチのGoogleCalendarの予定を取得し、
+        // 連携済みコーチの予定を照会する。失敗時はLMS側の情報で空き枠を判定する。
         $busyByCoach = [];
 
         foreach ($coaches as $coach) {

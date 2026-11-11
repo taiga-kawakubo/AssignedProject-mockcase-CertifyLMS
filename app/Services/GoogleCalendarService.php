@@ -19,6 +19,11 @@ final class GoogleCalendarService
         private readonly GoogleOAuthService $oauthService,
     ) {}
 
+    /**
+     * 指定期間の予定ありの時間帯を返す。
+     *
+     * @return list<array{start: Carbon, end: Carbon}>
+     */
     public function busyPeriods(
         GoogleCredential $credential,
         Carbon $start,
