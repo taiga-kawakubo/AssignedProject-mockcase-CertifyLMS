@@ -11,6 +11,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @auth
         <meta name="auth-user-id" content="{{ auth()->id() }}">
+        <meta name="auth-user-name" content="{{ auth()->user()->name }}">
     @endauth
     <title>@yield('title', config('app.name'))</title>
 

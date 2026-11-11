@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * 教材階層の最小単位 Section を表す Model。Markdown 本文と紐づき演習問題・教材内画像を保持する。
  *
- * 関連: Chapter(親) / SectionQuestion(演習問題) / SectionImage(教材内画像)
+ * 関連: Chapter(親) / SectionQuestion(演習問題) / SectionImage(教材内画像) / aiChatConversations（AI相談の会話）
  * scope: published(Chapter / Part も連鎖して Published 状態の場合のみ) / ordered / keyword(?string)(title / body 部分一致)
  */
 class Section extends Model
@@ -78,6 +78,14 @@ class Section extends Model
     public function progresses(): HasMany
     {
         return $this->hasMany(SectionProgress::class);
+    }
+
+    /**
+     * @return HasMany<AiChatConversation, $this>
+     */
+    public function aiChatConversations(): HasMany
+    {
+        return $this->hasMany(AiChatConversation::class);
     }
 
     public function scopePublished(Builder $query): Builder

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AiChatConversationController;
+use App\Http\Controllers\AiChatMessageController;
 use App\Http\Controllers\AnnouncementManagementController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\BrowseController;
@@ -702,4 +704,25 @@ Route::middleware(['auth', 'role:coach'])
 
         Route::delete('/', [GoogleCredentialController::class, 'destroy'])
             ->name('destroy');
+    });
+
+// ============================================================
+// AIChatの実装 — GoogleGeminiによるメッセージの作成と送信
+// ============================================================
+Route::middleware(['auth', 'role:student', 'active-learning', 'ai-chat-enabled'])
+    ->prefix('ai-chat/')
+    ->name('ai-chat.')
+    ->group(function () {
+        Route::post('conversations/{conversation}/messages', [AiChatMessageController::class, 'store'])
+            ->name('conversations.messages.store');
+        Route::get('', [AiChatConversationController::class, 'index'])
+            ->name('index');
+        Route::get('/conversations/{conversation}', [AiChatConversationController::class, 'show'])
+            ->name('conversations.show');
+        Route::post('conversations', [AiChatConversationController::class, 'store'])
+            ->name('conversations.store');
+        Route::patch('conversations/{conversation}', [AiChatConversationController::class, 'update'])
+            ->name('conversations.update');
+        Route::delete('conversations/{conversation}', [AiChatConversationController::class, 'destroy'])
+            ->name('conversations.destroy');
     });

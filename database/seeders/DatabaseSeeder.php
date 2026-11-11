@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             EnrollmentNoteSeeder::class,
             MentoringSeeder::class,
             ContentSeeder::class,
+            AiChatSeeder::class,
             LearningSeeder::class,
             QuizAnsweringSeeder::class,
             MockExamSeeder::class,
