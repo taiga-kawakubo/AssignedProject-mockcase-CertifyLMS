@@ -156,3 +156,23 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 Google連携のアクセストークン・リフレッシュトークンは、
 本番運用では暗号化して保存することを推奨します。
 認証情報の暗号化処理の実装は、本チケットの対象外です。
+
+## Stripe Webhook のローカル動作確認
+
+1. Sail を起動し、`sail artisan migrate` で最新の Migration を適用します。Stripe のテスト環境で取得した `sk_test_` から始まる API キーを、LMS の `.env` の `STRIPE_SECRET_KEY` に設定します。
+2. [Stripe CLI](https://docs.stripe.com/stripe-cli/install?locale=ja-JP) をインストールし、同じテスト環境のアカウントでログインします。ホスト側のターミナルで通知の転送を開始し、起動したままにします。LMS のポートを変更している場合は転送先にも同じポートを指定します。
+
+   ```bash
+   stripe login
+   stripe listen \
+     --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired \
+     --forward-to http://localhost:8000/webhooks/stripe
+   ```
+
+3. `stripe listen` に表示された `whsec_` から始まる署名シークレットを、`.env` の `STRIPE_WEBHOOK_SECRET` に設定します。設定キャッシュを使っている場合は `sail artisan config:clear` を実行します。
+4. 学習中の受講生で LMS にログインし、`http://localhost:8000/meeting-quota/checkout` から公開中のパックを購入します。Stripe Checkout ではテストカード番号 `4242 4242 4242 4242`、将来の有効期限、任意の3桁の CVC を使用します。
+5. Stripe CLI に `checkout.session.completed` の転送と LMS からの `204` が表示されることを確認します。LMS の購入完了画面と面談回数履歴を開き、購入した回数が残数に一度だけ反映されたことを確認します。`204` は通知への応答なので、付与結果は LMS の画面でも確認します。
+
+`stripe trigger checkout.session.completed` は通知経路の確認に使えます。LMS の購入記録と紐づいた通知で付与まで確認する場合は、手順4のように LMS の購入画面から決済を開始します。
+
+[Stripe 公式のローカル Webhook テスト手順](https://docs.stripe.com/webhooks?locale=ja-JP#local-listener)

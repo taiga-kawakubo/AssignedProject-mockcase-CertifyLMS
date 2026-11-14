@@ -43,4 +43,10 @@ return [
         'gemini_api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL'),
     ],
+
+    'stripe' => [
+        'stripe_secret_key' => env('STRIPE_SECRET_KEY'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
 ];
