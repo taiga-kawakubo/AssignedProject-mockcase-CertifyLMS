@@ -14,8 +14,9 @@ use App\Models\Certification;
 use App\Models\Enrollment;
 use App\Models\EnrollmentStatusLog;
 use App\Models\User;
+use App\Services\CertificatePdfService;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 /**
  * 卒業生向けの修了証 + 過去 Enrollment 補完シーダー。
@@ -49,10 +50,17 @@ final class CertificateSeeder extends Seeder
             return;
         }
 
+        // 担当コーチが異なる資格を先に割り当て、ダウンロード権限を確認できるようにする。
         $publishedCertifications = Certification::query()
             ->where('status', CertificationStatus::Published->value)
             ->orderBy('created_at')
-            ->get();
+            ->get()
+            ->sortBy(fn (Certification $certification): int => match ($certification->name) {
+                '基本情報技術者試験' => 0,
+                '日商簿記 2 級' => 1,
+                default => 2,
+            })
+            ->values();
 
         if ($publishedCertifications->isEmpty()) {
             $this->command?->warn('CertificateSeeder: 公開済資格がありません。先に CertificationSeeder を実行してください。');
@@ -66,8 +74,10 @@ final class CertificateSeeder extends Seeder
                 continue;
             }
 
-            $enrollment = $this->createPastEnrollment($student, $certification, $i);
-            $this->issueCertificateForEnrollment($enrollment);
+            DB::transaction(function () use ($student, $certification, $i): void {
+                $enrollment = $this->createPastEnrollment($student, $certification, $i);
+                $this->issueCertificateForEnrollment($enrollment);
+            });
         }
     }
 
@@ -115,7 +125,7 @@ final class CertificateSeeder extends Seeder
     }
 
     /**
-     * Certificate を 1 件発行する。
+     * 修了証レコードを発行し、プライベート領域に PDF を保存する。
      */
     private function issueCertificateForEnrollment(Enrollment $enrollment): void
     {
@@ -124,9 +134,10 @@ final class CertificateSeeder extends Seeder
         $certificate = Certificate::factory()
             ->forEnrollment($enrollment)
             ->state([
-                'pdf_path' => 'certificates/'.Str::ulid().'.pdf',
                 'issued_at' => $issuedAt,
             ])
             ->create();
+
+        app(CertificatePdfService::class)->generateAndStore($certificate);
     }
 }
