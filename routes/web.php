@@ -104,7 +104,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/settings/password', [PasswordController::class, 'update'])
         ->name('settings.password.update');
 
-    //修了書PDFのダウンロード
+    // 修了書PDFのダウンロード
     Route::get('/certificates/{certificate}/download', CertificateDownloadController::class)
         ->name('certificates.download');
 });

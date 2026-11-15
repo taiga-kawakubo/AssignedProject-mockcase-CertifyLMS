@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Certificate;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Facades\Storage;
-
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CertificateDownloadController extends Controller
 {
@@ -16,7 +17,7 @@ class CertificateDownloadController extends Controller
         $path = $certificate->pdf_path;
         $disk = Storage::disk('private');
 
-        if(! $disk->exists($path)) {
+        if (! $disk->exists($path)) {
             abort(404);
         }
 

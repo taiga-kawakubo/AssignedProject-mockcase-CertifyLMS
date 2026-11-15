@@ -9,9 +9,9 @@ use App\Exceptions\Enrollment\CompletionNotEligibleException;
 use App\Exceptions\Enrollment\EnrollmentNotLearningException;
 use App\Models\Certificate;
 use App\Models\Enrollment;
+use App\Services\CertificatePdfService;
 use App\Services\CompletionEligibilityService;
 use App\Services\EnrollmentStatusChangeService;
-use App\Services\CertificatePdfService;
 use App\UseCases\Certificate\IssueAction as IssueCertificateAction;
 use Illuminate\Support\Facades\DB;
 
