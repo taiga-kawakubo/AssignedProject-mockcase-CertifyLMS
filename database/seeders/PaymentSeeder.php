@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class PaymentSeeder extends Seeder
 {
     /**
-     * 固定の受講生と受講中のデモ受講生に、完了・保留・失敗の購入履歴を用意する。
+     * 固定の受講生と受講中のデモ受講生に、公開中のパックごとの完了・保留・失敗の購入履歴を用意する。
      */
     public function run(): void
     {
@@ -37,47 +37,47 @@ class PaymentSeeder extends Seeder
             ->limit(8)
             ->get();
 
-        $meetingPack = MeetingPack::query()
-            ->where('name', '3 回パック(調整中)')
-            ->firstOrFail();
+        $meetingPacks = MeetingPack::query()->published()->get();
 
         $students = $demoStudents->prepend($fixedStudent);
 
         foreach ($students as $student) {
-            DB::transaction(function () use ($student, $meetingPack): void {
+            DB::transaction(function () use ($student, $meetingPacks): void {
                 $paidAt = now();
 
-                foreach ([
-                    PaymentStatus::Succeeded,
-                    PaymentStatus::Pending,
-                    PaymentStatus::Failed,
-                ] as $status) {
-                    $payment = Payment::firstOrCreate(
-                        [
-                            'stripe_checkout_session_id' => "cs_seed_{$student->id}_{$status->value}",
-                        ],
-                        [
-                            'user_id' => $student->id,
-                            'meeting_pack_id' => $meetingPack->id,
-                            'status' => $status,
-                            'amount' => $meetingPack->price,
-                            'quantity' => $meetingPack->meeting_count,
-                            'paid_at' => $status === PaymentStatus::Succeeded ? $paidAt : null,
-                        ],
-                    );
-
-                    // 支払いが完了した購入だけを台帳に記録し、残面談回数に反映する。
-                    if ($payment->status === PaymentStatus::Succeeded) {
-                        $student->meetingQuotaTransactions()->firstOrCreate(
+                foreach ($meetingPacks as $meetingPack) {
+                    foreach ([
+                        PaymentStatus::Succeeded,
+                        PaymentStatus::Pending,
+                        PaymentStatus::Failed,
+                    ] as $status) {
+                        $payment = Payment::firstOrCreate(
                             [
-                                'related_payment_id' => $payment->id,
-                                'type' => MeetingQuotaTransactionType::Purchased->value,
+                                'stripe_checkout_session_id' => "cs_seed_{$student->id}_{$meetingPack->id}_{$status->value}",
                             ],
                             [
-                                'amount' => $payment->quantity,
-                                'occurred_at' => $payment->paid_at,
+                                'user_id' => $student->id,
+                                'meeting_pack_id' => $meetingPack->id,
+                                'status' => $status,
+                                'amount' => $meetingPack->price,
+                                'quantity' => $meetingPack->meeting_count,
+                                'paid_at' => $status === PaymentStatus::Succeeded ? $paidAt : null,
                             ],
                         );
+
+                        // 支払いが完了した購入だけを台帳に記録し、残面談回数に反映する。
+                        if ($payment->status === PaymentStatus::Succeeded) {
+                            $student->meetingQuotaTransactions()->firstOrCreate(
+                                [
+                                    'related_payment_id' => $payment->id,
+                                    'type' => MeetingQuotaTransactionType::Purchased->value,
+                                ],
+                                [
+                                    'amount' => $payment->quantity,
+                                    'occurred_at' => $payment->paid_at,
+                                ],
+                            );
+                        }
                     }
                 }
             });

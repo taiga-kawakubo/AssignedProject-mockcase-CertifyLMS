@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\MeetingPackStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Requests\MeetingPack\IndexRequest;
 use App\Http\Requests\MeetingPack\StoreRequest;
 use App\Http\Requests\MeetingPack\UpdateRequest;
@@ -36,6 +37,10 @@ class MeetingPackController extends Controller
         }
 
         $plans = $query
+            ->withCount([
+                'payments' => fn ($payments) => $payments
+                    ->where('status', PaymentStatus::Succeeded),
+            ])
             ->ordered()
             ->paginate(10)
             ->withQueryString();
@@ -54,6 +59,11 @@ class MeetingPackController extends Controller
         $plan->load([
             'createdBy',
             'updatedBy',
+        ]);
+
+        $plan->loadCount([
+            'payments' => fn ($payments) => $payments
+                ->where('status', PaymentStatus::Succeeded),
         ]);
 
         return view('meeting-pack.management.show', [
