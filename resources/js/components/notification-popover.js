@@ -31,6 +31,7 @@ export function initNotificationPopover(){
             trigger.setAttribute('aria-expanded', true);
 
             // 前回のエラー表示を隠す
+            errorElement.textContent = '通知を読み込めませんでした。時間をおいて再度お試しください。';
             errorElement.classList.add('hidden');
 
             try{
@@ -127,6 +128,8 @@ export function initNotificationPopover(){
                     });
 
                     if (!response.ok) {
+                        errorElement.textContent = '通知を既読にできませんでした。通信状況を確認してもう一度お試しください。';
+                        errorElement.classList.remove('hidden');
                         console.error(`通知を既読にできませんでした: ${response.status}`);
                         return;
                     }
@@ -134,6 +137,8 @@ export function initNotificationPopover(){
                     const url = data.url;
                     window.location.assign(url);
                 } catch (error) {
+                    errorElement.textContent = '通知を既読にできませんでした。通信状況を確認してもう一度お試しください。';
+                    errorElement.classList.remove('hidden');
                     console.error('通知を開けませんでした', error);
                 }
             });
@@ -144,39 +149,48 @@ export function initNotificationPopover(){
     markAll.addEventListener('click', async () => {
         const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
-        const response = await fetch('/api/v1/notifications/read-all', {
-            method: 'POST',
-            headers: {
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            }
-        });
+        errorElement.classList.add('hidden');
 
-        if (!response.ok) {
+        try {
+            const response = await fetch('/api/v1/notifications/read-all', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                }
+            });
+
+            if (!response.ok) {
+                errorElement.textContent = '通知を既読にできませんでした。通信状況を確認してもう一度お試しください。';
+                errorElement.classList.remove('hidden');
+                console.error(`全件既読に失敗しました: ${response.status}`);
+                return;
+            }
+
+            const readAt = new Date().toISOString();
+
+            allNotifications.forEach((notification) => {
+                if(notification.read_at === null){
+                    notification.read_at = readAt;
+                }
+            });
+            unreadNotifications = [];
+
+            const isUnreadTabSelected = unreadTab.getAttribute('aria-selected') === 'true';
+
+            renderNotifications(isUnreadTabSelected ? unreadNotifications : allNotifications);
+
+            unreadCountElement.textContent = '0';
+            trigger.setAttribute('aria-label', `通知 (0 件未読)`);
+            //ベルの隣にある数字も0とし隠す。
+            badgeElement.textContent = '0';
+            badgeElement.classList.add('hidden');
+
+        } catch (error) {
+            errorElement.textContent = '通知を既読にできませんでした。通信状況を確認してもう一度お試しください。';
             errorElement.classList.remove('hidden');
-            console.error(`全件既読に失敗しました: ${response.status}`);
-            return;
+            console.error('通知を既読にできませんでした', error);
         }
-
-        const readAt = new Date().toISOString();
-
-        allNotifications.forEach((notification) => {
-            if(notification.read_at === null){
-                notification.read_at = readAt;
-            }
-        });
-        unreadNotifications = [];
-
-        const isUnreadTabSelected = unreadTab.getAttribute('aria-selected') === 'true';
-
-        renderNotifications(isUnreadTabSelected ? unreadNotifications : allNotifications);
-
-        unreadCountElement.textContent = '0';
-        trigger.setAttribute('aria-label', `通知 (0 件未読)`);
-        
-        //ベルの隣にある数字も0とし隠す。
-        badgeElement.textContent = '0';
-        badgeElement.classList.add('hidden');
     });
 }
 
