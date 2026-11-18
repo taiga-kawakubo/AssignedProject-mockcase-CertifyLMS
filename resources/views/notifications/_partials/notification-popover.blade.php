@@ -52,6 +52,10 @@
         <div data-notification-popover-empty class="hidden p-6 text-center text-xs text-ink-500">
             通知はありません。
         </div>
+
+        <div data-notification-popover-error class="hidden p-6 text-center text-xs text-red-600" role="alert">
+            通知を読み込めませんでした。時間をおいて再度お試しください。
+        </div>
         <ul data-notification-popover-items class="divide-y divide-subtle"></ul>
     </div>
 
