@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -25,10 +27,9 @@ class NotificationResource extends JsonResource
         ];
     }
 
-
     private function formatReadAt()
     {
-        if($this->read_at !== null) {
+        if ($this->read_at !== null) {
             return $this->read_at->format('Y-m-d H:i:s');
         }
 

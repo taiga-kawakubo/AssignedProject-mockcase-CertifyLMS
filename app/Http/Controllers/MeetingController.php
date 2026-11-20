@@ -201,6 +201,24 @@ class MeetingController extends Controller
 
             $coach = $coachLoadService->leastLoadedCoach($candidates);
 
+            $lockedCoach = User::query()
+                ->whereKey($coach->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedCoachMeeting = Meeting::query()
+                ->where('coach_id', $lockedCoach->id)
+                ->where('scheduled_at', $scheduledAt)
+                ->whereIn('status', [
+                    MeetingStatus::Reserved->value,
+                    MeetingStatus::Completed->value])
+                ->lockForUpdate()
+                ->first();
+
+            if ($lockedCoachMeeting !== null) {
+                throw new MeetingNoAvailableCoachException;
+            }
+
             try {
                 $meeting = Meeting::create([
                     'enrollment_id' => $enrollment->id,
