@@ -50,6 +50,8 @@ final class IndexAction
             ->orderBy('certification_id')
             ->orderBy('order')
             ->orderByDesc('updated_at')
+            ->with('certification', 'createdBy', 'updatedBy')
+            ->withCount('mockExamQuestions')
             ->paginate($perPage)
             ->withQueryString();
     }
