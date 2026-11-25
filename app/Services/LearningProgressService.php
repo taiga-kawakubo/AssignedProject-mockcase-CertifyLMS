@@ -14,10 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * 学習進捗 (Section→Chapter→Part→資格 完了率) の 4 階層サマリを算出する。
- *
- * Enrollmentから、算出しProgressSummaryで集計値を返す。
- * 
- * 関連: EnrollmentController, 
+ * 単件のサマリだけでなく、複数受講登録の進捗率・Chapter別の集計も担当すること。
  */
 final class LearningProgressService
 {
@@ -140,7 +137,6 @@ final class LearningProgressService
         return $completed;
     }
 
-
     /**
      * 受講中の各 Enrollment の Section 単位完了率を 1 クエリでまとめて算出する (N+1 回避)。
      * 戻り値のキーは Enrollment.id、値は Section 単位の完了率(0.0〜1.0、未集計時 0.0)。
@@ -189,7 +185,6 @@ final class LearningProgressService
         return $result;
     }
 
-    
     /**
      * 指定したChapterごとに、対象の受講登録で読了済みの公開Section数を集計する。
      * 受講登録がない場合やChapterが0件の場合は空配列を返す。
