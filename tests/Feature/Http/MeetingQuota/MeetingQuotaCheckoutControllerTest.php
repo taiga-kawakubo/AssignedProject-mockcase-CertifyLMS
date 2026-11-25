@@ -9,13 +9,38 @@ use App\Models\MeetingPack;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Tests\TestCase;
 
+#[Group('external-api')]
 class MeetingQuotaCheckoutControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    private ClientInterface $originalClient;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->originalClient = ApiRequestor::httpClient();
+
+        $blockedClient = $this->createMock(ClientInterface::class);
+
+        $blockedClient->expects($this->never())
+            ->method('request');
+
+        ApiRequestor::setHttpClient($blockedClient);
+    }
+
+    protected function tearDown(): void
+    {
+        ApiRequestor::setHttpClient($this->originalClient);
+
+        parent::tearDown();
+    }
 
     public function test_student_is_redirected_to_stripe_with_a_pending_purchase(): void
     {

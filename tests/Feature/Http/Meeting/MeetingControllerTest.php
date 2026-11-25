@@ -12,17 +12,11 @@ use App\Models\Enrollment;
 use App\Models\Meeting;
 use App\Models\User;
 use App\Services\GoogleCalendarService;
-use App\Services\GoogleOAuthService;
 use Carbon\Carbon;
-use Google\Client;
-use Google\Service\Calendar\Event;
-use Google\Service\Calendar\FreeBusyCalendar;
-use Google\Service\Calendar\FreeBusyResponse;
-use Google\Service\Calendar\TimePeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Mockery;
-use Psr\Http\Message\RequestInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class MeetingControllerTest extends TestCase
@@ -329,6 +323,7 @@ class MeetingControllerTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_store_creates_a_google_calendar_event_and_saves_its_id(): void
     {
         // Arrange
@@ -356,30 +351,14 @@ class MeetingControllerTest extends TestCase
 
         $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0); // 次の月曜 10:00(未来)
 
-        // 予定照会で返す「予定なし」の応答を準備
-        $freeBusyResponse = new FreeBusyResponse([
-            'calendars' => [
-                'primary' => new FreeBusyCalendar([
-                    'busy' => [],
-                    'errors' => [],
-                ]),
-            ],
-        ]);
-
-        $createMeetingEventResponse = new Event([
-            'id' => 'test-event-123',
-        ]);
-
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')
-            ->times(3)
-            ->andReturn($freeBusyResponse, $freeBusyResponse, $createMeetingEventResponse);
-
-        $oauthService = new GoogleOAuthService($client);
-
-        $service = new GoogleCalendarService($oauthService);
-
-        $this->instance(GoogleCalendarService::class, $service);
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->twice()
+            ->andReturn([]);
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->once()
+            ->andReturn('test-event-123');
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act
         $response = $this->actingAs($student)->post(route('meetings.store', $enrollment), [
@@ -402,6 +381,7 @@ class MeetingControllerTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_store_skips_google_calendar_when_the_coach_is_not_connected(): void
     {
         // Arrange
@@ -422,13 +402,10 @@ class MeetingControllerTest extends TestCase
 
         $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0); // 次の月曜 10:00(未来)
 
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldNotReceive('execute');
-
-        $oauthService = new GoogleOAuthService($client);
-        $service = new GoogleCalendarService($oauthService);
-
-        $this->instance(GoogleCalendarService::class, $service);
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldNotReceive('busyPeriods');
+        $googleCalendarService->shouldNotReceive('createMeetingEvent');
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act
         $response = $this->actingAs($student)->post(route('meetings.store', $enrollment), [
@@ -452,6 +429,7 @@ class MeetingControllerTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_store_preserves_the_reservation_when_google_calendar_event_creation_fails(): void
     {
         // Arrange
@@ -479,30 +457,14 @@ class MeetingControllerTest extends TestCase
 
         $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0); // 次の月曜 10:00(未来)
 
-        // 予定照会で返す「予定なし」の応答を準備
-        $freeBusyResponse = new FreeBusyResponse([
-            'calendars' => [
-                'primary' => new FreeBusyCalendar([
-                    'busy' => [],
-                    'errors' => [],
-                ]),
-            ],
-        ]);
-
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('busyPeriods')
             ->twice()
-            ->andReturn($freeBusyResponse, $freeBusyResponse);
-
-        $client->shouldReceive('execute')
+            ->andReturn([]);
+        $googleCalendarService->shouldReceive('createMeetingEvent')
             ->once()
             ->andThrow(new \RuntimeException('GoogleCalendarの登録に失敗しました。'));
-
-        $oauthService = new GoogleOAuthService($client);
-
-        $service = new GoogleCalendarService($oauthService);
-
-        $this->instance(GoogleCalendarService::class, $service);
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act
         $response = $this->actingAs($student)->post(route('meetings.store', $enrollment), [
@@ -525,6 +487,7 @@ class MeetingControllerTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_cancel_deletes_the_google_calendar_event(): void
     {
         // Arrange
@@ -552,21 +515,11 @@ class MeetingControllerTest extends TestCase
 
         $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0); // 次の月曜 10:00(未来)
 
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
             ->once()
-            ->withArgs(function (RequestInterface $request): bool {
-                return $request->getMethod() === 'DELETE'
-                    && $request->getUri()->getPath()
-                        === '/calendar/v3/calendars/primary/events/test-event-123';
-            })
-            ->andReturn(null);
-
-        $oauthService = new GoogleOAuthService($client);
-
-        $service = new GoogleCalendarService($oauthService);
-
-        $this->instance(GoogleCalendarService::class, $service);
+            ->andReturnNull();
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         $meeting = Meeting::create([
             'enrollment_id' => $enrollment->id,
@@ -594,6 +547,7 @@ class MeetingControllerTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_cancel_succeeds_and_preserves_the_event_id_when_google_calendar_deletion_fails(): void
     {
         // Arrange
@@ -621,16 +575,11 @@ class MeetingControllerTest extends TestCase
 
         $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0); // 次の月曜 10:00(未来)
 
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
             ->once()
             ->andThrow(new \RuntimeException('GoogleCalendarの削除に失敗しました。'));
-
-        $oauthService = new GoogleOAuthService($client);
-
-        $service = new GoogleCalendarService($oauthService);
-
-        $this->instance(GoogleCalendarService::class, $service);
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         $meeting = Meeting::create([
             'enrollment_id' => $enrollment->id,
@@ -659,6 +608,7 @@ class MeetingControllerTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_store_assigns_a_coach_without_overlapping_google_calendar_events(): void
     {
         // Arrange
@@ -702,69 +652,33 @@ class MeetingControllerTest extends TestCase
 
         $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0); // 次の月曜 10:00(未来)
 
-        // Unavailablecoach 予定照会で返す「予定あり」の応答を準備
-        $busyPeriod = new TimePeriod([
-            'start' => $scheduledAt->copy()->addMinutes(20)->toRfc3339String(),
-            'end' => $scheduledAt->copy()->addMinutes(40)->toRfc3339String(),
-        ]);
-
-        $busyResponseForUnavailablecoach = new FreeBusyResponse([
-            'calendars' => [
-                'primary' => new FreeBusyCalendar([
-                    'busy' => [$busyPeriod],
-                    'errors' => [],
-                ]),
+        $busyPeriods = [
+            [
+                'start' => $scheduledAt->copy()->addMinutes(20),
+                'end' => $scheduledAt->copy()->addMinutes(40),
             ],
-        ]);
-
-        // availablecoach 予定照会で返す「予定なし」の応答を準備
-        $freeBusyResponseavailablecoach = new FreeBusyResponse([
-            'calendars' => [
-                'primary' => new FreeBusyCalendar([
-                    'busy' => [],
-                    'errors' => [],
-                ]),
-            ],
-        ]);
-
-        $createMeetingEventResponse = new Event([
-            'id' => 'test-event-123',
-        ]);
-
-        // Googleへの通信を差し替え、操作とコーチのトークンに応じた応答を返す。
-        // 空き枠確認で2回、担当候補の確認で2回、予定登録で1回呼ばれることを検証する。
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')
-            ->times(5)
-            ->andReturnUsing(function ($request, $expectedClass) use (
-                $client,
-                $busyResponseForUnavailablecoach,
-                $freeBusyResponseavailablecoach,
-                $createMeetingEventResponse,
-            ) {
-                $accessToken = $client->getAccessToken()['access_token'];
-
-                if ($request->getUri()->getPath() === '/calendar/v3/freeBusy') {
-                    if ($accessToken === 'Unavailablecoach-test-access-token') {
-                        return $busyResponseForUnavailablecoach;
-                    } elseif ($accessToken === 'availablecoach-test-access-token') {
-                        return $freeBusyResponseavailablecoach;
-                    }
-                }
-
-                if (
-                    $request->getMethod() === 'POST'
-                    && $request->getUri()->getPath() === '/calendar/v3/calendars/primary/events'
-                ) {
-                    return $createMeetingEventResponse;
-                }
-            });
-
-        $oauthService = new GoogleOAuthService($client);
-
-        $service = new GoogleCalendarService($oauthService);
-
-        $this->instance(GoogleCalendarService::class, $service);
+        ];
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->with(
+                Mockery::on(fn ($credential): bool => $credential->user_id === $Unavailablecoach->id),
+                Mockery::type(Carbon::class),
+                Mockery::type(Carbon::class),
+            )
+            ->twice()
+            ->andReturn($busyPeriods);
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->with(
+                Mockery::on(fn ($credential): bool => $credential->user_id === $availablecoach->id),
+                Mockery::type(Carbon::class),
+                Mockery::type(Carbon::class),
+            )
+            ->twice()
+            ->andReturn([]);
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->once()
+            ->andReturn('test-event-123');
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act
         $response = $this->actingAs($student)->post(route('meetings.store', $enrollment), [

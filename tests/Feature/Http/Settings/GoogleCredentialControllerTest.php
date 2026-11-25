@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Http\Settings;
 
 use App\Models\User;
-use Google\Client;
-use Google\Service\Calendar;
+use App\Services\GoogleOAuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
+#[Group('external-api')]
 class GoogleCredentialControllerTest extends TestCase
 {
     use RefreshDatabase;
@@ -18,16 +19,18 @@ class GoogleCredentialControllerTest extends TestCase
     public function test_coach_can_start_google_calendar_connection_and_store_oauth_state(): void
     {
         // Arrange
-        config([
-            'services.google.client_id' => 'test-google-client-id',
-            'services.google.client_secret' => 'test-google-client-secret',
-            'services.google.redirect_uri' => 'http://localhost:8000/settings/google-calendar/callback',
-        ]);
 
         $now = now()->startOfSecond();
         $this->travelTo($now);
 
         $coach = User::factory()->coach()->inProgress()->create();
+        $oauthService = Mockery::mock(GoogleOAuthService::class);
+        $oauthService->shouldReceive('authorizationUrl')
+            ->once()
+            ->andReturnUsing(fn (string $state): string => 'https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query([
+                'state' => $state,
+            ]));
+        $this->instance(GoogleOAuthService::class, $oauthService);
 
         // Act
         $response = $this->actingAs($coach)
@@ -61,12 +64,6 @@ class GoogleCredentialControllerTest extends TestCase
     {
         // Arrange
 
-        config([
-            'services.google.client_id' => 'test-google-client-id',
-            'services.google.client_secret' => 'test-google-client-secret',
-            'services.google.redirect_uri' => 'http://localhost:8000/settings/google-calendar/callback',
-        ]);
-
         $now = now()->startOfSecond();
         $this->travelTo($now);
 
@@ -80,23 +77,15 @@ class GoogleCredentialControllerTest extends TestCase
             'access_token' => 'test-access-token',
             'refresh_token' => 'test-refresh-token',
             'expires_in' => 3600,
-            'scope' => Calendar::CALENDAR_FREEBUSY.' '.Calendar::CALENDAR_EVENTS,
-            'id_token' => 'test-id-token',
+            'google_sub' => 'test-sub',
         ];
 
-        $client = Mockery::mock(Client::class)->makePartial();
-
-        $client->shouldReceive('fetchAccessTokenWithAuthCode')
+        $oauthService = Mockery::mock(GoogleOAuthService::class);
+        $oauthService->shouldReceive('exchangeCode')
             ->once()
             ->with($code)
             ->andReturn($tokens);
-
-        $client->shouldReceive('verifyIdToken')
-            ->once()
-            ->with('test-id-token')
-            ->andReturn(['sub' => 'test-sub']);
-
-        $this->app->instance(Client::class, $client);
+        $this->instance(GoogleOAuthService::class, $oauthService);
 
         // Act
         $response = $this->actingAs($coach)
@@ -136,11 +125,9 @@ class GoogleCredentialControllerTest extends TestCase
         $state = 'test-oauth-state';
         $code = 'test-authorization-code';
 
-        $client = Mockery::mock(Client::class)->makePartial();
-        $client->shouldNotReceive('fetchAccessTokenWithAuthCode');
-        $client->shouldNotReceive('verifyIdToken');
-
-        $this->app->instance(Client::class, $client);
+        $oauthService = Mockery::mock(GoogleOAuthService::class);
+        $oauthService->shouldNotReceive('exchangeCode');
+        $this->instance(GoogleOAuthService::class, $oauthService);
 
         // Act
         $response = $this->actingAs($coach)
@@ -174,11 +161,9 @@ class GoogleCredentialControllerTest extends TestCase
         $coach = User::factory()->coach()->inProgress()->create();
         $state = 'test-oauth-state';
 
-        $client = Mockery::mock(Client::class)->makePartial();
-        $client->shouldNotReceive('fetchAccessTokenWithAuthCode');
-        $client->shouldNotReceive('verifyIdToken');
-
-        $this->app->instance(Client::class, $client);
+        $oauthService = Mockery::mock(GoogleOAuthService::class);
+        $oauthService->shouldNotReceive('exchangeCode');
+        $this->instance(GoogleOAuthService::class, $oauthService);
 
         // Act
         $response = $this->actingAs($coach)
@@ -205,12 +190,6 @@ class GoogleCredentialControllerTest extends TestCase
     {
         // Arrange
 
-        config([
-            'services.google.client_id' => 'test-google-client-id',
-            'services.google.client_secret' => 'test-google-client-secret',
-            'services.google.redirect_uri' => 'http://localhost:8000/settings/google-calendar/callback',
-        ]);
-
         $now = now()->startOfSecond();
         $this->travelTo($now);
 
@@ -230,22 +209,15 @@ class GoogleCredentialControllerTest extends TestCase
         $tokens = [
             'access_token' => 'new-access-token',
             'expires_in' => 3600,
-            'scope' => Calendar::CALENDAR_FREEBUSY.' '.Calendar::CALENDAR_EVENTS,
-            'id_token' => 'test-id-token',
+            'google_sub' => 'google-account-A',
         ];
 
-        $client = Mockery::mock(Client::class)->makePartial();
-        $client->shouldReceive('fetchAccessTokenWithAuthCode')
+        $oauthService = Mockery::mock(GoogleOAuthService::class);
+        $oauthService->shouldReceive('exchangeCode')
             ->once()
             ->with($code)
             ->andReturn($tokens);
-
-        $client->shouldReceive('verifyIdToken')
-            ->once()
-            ->with('test-id-token')
-            ->andReturn(['sub' => 'google-account-A']);
-
-        $this->app->instance(Client::class, $client);
+        $this->instance(GoogleOAuthService::class, $oauthService);
 
         // Act
         $response = $this->actingAs($coach)
@@ -288,10 +260,9 @@ class GoogleCredentialControllerTest extends TestCase
         $coach = User::factory()->coach()->inProgress()->create();
         $state = 'test-oauth-state';
 
-        $client = Mockery::mock(Client::class)->makePartial();
-        $client->shouldNotReceive('fetchAccessTokenWithAuthCode');
-        $client->shouldNotReceive('verifyIdToken');
-        $this->app->instance(Client::class, $client);
+        $oauthService = Mockery::mock(GoogleOAuthService::class);
+        $oauthService->shouldNotReceive('exchangeCode');
+        $this->instance(GoogleOAuthService::class, $oauthService);
 
         // Act
         $response = $this->actingAs($coach)
@@ -319,12 +290,6 @@ class GoogleCredentialControllerTest extends TestCase
     {
         // Arrange
 
-        config([
-            'services.google.client_id' => 'test-google-client-id',
-            'services.google.client_secret' => 'test-google-client-secret',
-            'services.google.redirect_uri' => 'http://localhost:8000/settings/google-calendar/callback',
-        ]);
-
         $now = now()->startOfSecond();
         $this->travelTo($now);
 
@@ -343,20 +308,15 @@ class GoogleCredentialControllerTest extends TestCase
         $tokens = [
             'access_token' => 'another-account-access-token',
             'expires_in' => 3600,
-            'scope' => Calendar::CALENDAR_FREEBUSY.' '.Calendar::CALENDAR_EVENTS,
-            'id_token' => 'another-account-id-token',
+            'google_sub' => 'google-account-B',
         ];
 
-        $client = Mockery::mock(Client::class)->makePartial();
-        $client->shouldReceive('fetchAccessTokenWithAuthCode')
+        $oauthService = Mockery::mock(GoogleOAuthService::class);
+        $oauthService->shouldReceive('exchangeCode')
             ->once()
             ->with($code)
             ->andReturn($tokens);
-        $client->shouldReceive('verifyIdToken')
-            ->once()
-            ->with('another-account-id-token')
-            ->andReturn(['sub' => 'google-account-B']);
-        $this->app->instance(Client::class, $client);
+        $this->instance(GoogleOAuthService::class, $oauthService);
 
         // Act
         $response = $this->actingAs($coach)

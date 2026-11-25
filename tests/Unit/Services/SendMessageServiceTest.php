@@ -23,6 +23,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -30,6 +31,7 @@ class SendMessageServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Group('external-api')]
     public function test_it_saves_reply_metadata_and_returns_integer_values(): void
     {
         // Arrange
@@ -91,6 +93,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertDatabaseCount('ai_chat_messages', 2);
     }
 
+    #[Group('external-api')]
     public function test_it_saves_a_title_only_for_the_first_completed_reply(): void
     {
         // Arrange
@@ -142,6 +145,7 @@ class SendMessageServiceTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_it_skips_title_generation_when_the_title_was_manually_edited(): void
     {
         // Arrange
@@ -184,6 +188,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame($manualTitle, $conversation->fresh()->title);
     }
 
+    #[Group('external-api')]
     public function test_it_returns_the_saved_reply_when_title_generation_fails(): void
     {
         // Arrange
@@ -261,6 +266,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(12, $message->input_tokens);
     }
 
+    #[Group('external-api')]
     public function test_it_returns_a_setup_notice_when_the_gemini_api_key_is_missing(): void
     {
         // Arrange
@@ -292,6 +298,7 @@ class SendMessageServiceTest extends TestCase
         Http::assertNothingSent();
     }
 
+    #[Group('external-api')]
     public function test_it_preserves_the_question_and_saves_an_error_without_metadata_when_generation_fails(): void
     {
         // Arrange
@@ -343,6 +350,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertDatabaseCount('ai_chat_messages', 2);
     }
 
+    #[Group('external-api')]
     public function test_it_saves_a_successful_reply_when_token_counts_are_unavailable(): void
     {
         // Arrange
@@ -389,6 +397,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(0, $storedMessage->response_time_ms);
     }
 
+    #[Group('external-api')]
     public function test_it_sends_only_the_latest_eleven_completed_messages_in_chronological_order(): void
     {
         // Arrange
@@ -463,6 +472,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(16, $conversation->messages()->count());
     }
 
+    #[Group('external-api')]
     public function test_it_uses_the_section_hierarchy_as_context_when_the_conversation_has_a_section(): void
     {
         // Arrange
@@ -516,6 +526,7 @@ class SendMessageServiceTest extends TestCase
         );
     }
 
+    #[Group('external-api')]
     public function test_it_includes_all_of_the_owners_learning_certifications_when_there_is_no_section(): void
     {
         // Arrange
@@ -573,6 +584,7 @@ class SendMessageServiceTest extends TestCase
         ]);
     }
 
+    #[Group('external-api')]
     public function test_it_sends_empty_context_when_there_is_no_section_or_learning_enrollment(): void
     {
         // Arrange
@@ -614,6 +626,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame('', $sentContext);
     }
 
+    #[Group('external-api')]
     public function test_the_daily_limit_applies_across_conversations_and_blocks_the_fifty_first_send(): void
     {
         $sentAt = Carbon::parse('2026-11-07 10:00:00', 'Asia/Tokyo');
@@ -678,6 +691,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(0, $usage->reserved_count);
     }
 
+    #[Group('external-api')]
     public function test_a_failed_send_releases_only_its_own_slot_without_increasing_the_success_count(): void
     {
         $this->travelTo(Carbon::parse('2026-11-07 10:00:00', 'Asia/Tokyo'));
@@ -710,6 +724,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(1, $usage->reserved_count);
     }
 
+    #[Group('external-api')]
     public function test_a_reply_saved_after_japan_midnight_counts_on_the_day_the_question_was_sent(): void
     {
         $this->travelTo(Carbon::parse('2026-11-07 23:59:59', 'Asia/Tokyo'));

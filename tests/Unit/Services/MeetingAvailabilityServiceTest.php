@@ -10,16 +10,12 @@ use App\Models\CoachAvailability;
 use App\Models\Meeting;
 use App\Models\User;
 use App\Services\GoogleCalendarService;
-use App\Services\GoogleOAuthService;
 use App\Services\MeetingAvailabilityService;
 use Carbon\Carbon;
-use Google\Client;
-use Google\Service\Calendar\FreeBusyCalendar;
-use Google\Service\Calendar\FreeBusyResponse;
-use Google\Service\Calendar\TimePeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class MeetingAvailabilityServiceTest extends TestCase
@@ -130,6 +126,7 @@ class MeetingAvailabilityServiceTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    #[Group('external-api')]
     public function test_google_calendarと連携済みの場合、_lm_sの面談可能枠に表示されない(): void
     {
         // Arrange
@@ -144,7 +141,7 @@ class MeetingAvailabilityServiceTest extends TestCase
         CoachAvailability::factory()->forCoach($coach)->onDay(1)->timeRange('09:00:00', '12:00:00')->create();
 
         // googleCalendarの予定の設計
-        $credential = $coach->googleCredential()->create([
+        $coach->googleCredential()->create([
             'access_token' => 'test-access-token',
             'refresh_token' => 'test-refresh-token',
             'google_sub' => 'test-account-123',
@@ -153,32 +150,22 @@ class MeetingAvailabilityServiceTest extends TestCase
             'connected_at' => $now,
         ]);
 
-        $busyPeriod = new TimePeriod([
-            'start' => '2026-06-01T10:00:00+09:00',
-            'end' => '2026-06-01T11:00:00+09:00',
-        ]);
-
-        $calendarResult = new FreeBusyCalendar([
-            'busy' => [$busyPeriod],
-            'errors' => [],
-        ]);
-
-        $googleResponse = new FreeBusyResponse([
-            'calendars' => [
-                'primary' => $calendarResult,
-            ],
-        ]);
-
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('busyPeriods')
             ->once()
-            ->andReturn($googleResponse);
+            ->andReturn([
+                [
+                    'start' => Carbon::parse('2026-06-01T10:00:00+09:00'),
+                    'end' => Carbon::parse('2026-06-01T11:00:00+09:00'),
+                ],
+            ]);
 
-        $oauthService = new GoogleOAuthService($client);
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->never();
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
+            ->never();
 
-        $service = new GoogleCalendarService($oauthService);
-
-        $availabilityService = new MeetingAvailabilityService($service);
+        $availabilityService = new MeetingAvailabilityService($googleCalendarService);
 
         // Act
         $slots = $availabilityService->slotsForCertification($certification, $date);

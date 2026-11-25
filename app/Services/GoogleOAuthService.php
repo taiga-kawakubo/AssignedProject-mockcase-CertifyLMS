@@ -10,7 +10,7 @@ use Google\Service\Calendar;
 use GuzzleHttp\Client as GuzzleClient;
 use RuntimeException;
 
-final class GoogleOAuthService
+class GoogleOAuthService
 {
     private Client $client;
 

@@ -11,8 +11,10 @@ use Google\Client;
 use Google\Service\Calendar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
+#[Group('external-api')]
 class GoogleOAuthServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -68,6 +70,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -106,6 +120,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -137,6 +163,18 @@ class GoogleOAuthServiceTest extends TestCase
         unset($tokens['access_token']);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -166,6 +204,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -197,6 +247,18 @@ class GoogleOAuthServiceTest extends TestCase
         unset($tokens['scope']);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -227,6 +289,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -257,6 +331,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -287,6 +373,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -319,6 +417,18 @@ class GoogleOAuthServiceTest extends TestCase
         unset($tokens['id_token']);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -349,6 +459,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -379,6 +501,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -414,6 +548,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -449,6 +595,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithAuthCode')
             ->once()
@@ -479,6 +637,18 @@ class GoogleOAuthServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldNotReceive('fetchAccessTokenWithRefreshToken');
 
@@ -519,6 +689,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
@@ -560,6 +742,18 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
@@ -595,6 +789,19 @@ class GoogleOAuthServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -632,6 +839,19 @@ class GoogleOAuthServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldNotReceive('fetchAccessTokenWithRefreshToken');
 
         $service = new GoogleOAuthService($client);
@@ -654,6 +874,19 @@ class GoogleOAuthServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldNotReceive('fetchAccessTokenWithRefreshToken');
 
         $service = new GoogleOAuthService($client);
@@ -676,6 +909,19 @@ class GoogleOAuthServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -709,6 +955,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -739,6 +998,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -768,6 +1040,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -798,6 +1083,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -828,6 +1126,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -858,6 +1169,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -888,6 +1212,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -918,6 +1255,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -955,6 +1305,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -995,6 +1358,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
@@ -1037,6 +1413,19 @@ class GoogleOAuthServiceTest extends TestCase
         ];
 
         $client = Mockery::mock(Client::class)->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('fetchAccessTokenWithRefreshToken')
             ->once()
             ->with('stored-refresh-token')
