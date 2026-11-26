@@ -6,10 +6,11 @@ namespace App\Notifications\Auth;
 
 use App\Models\ChatMessage;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ChatMessageReceivedNotification extends Notification
+class ChatMessageReceivedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 

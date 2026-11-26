@@ -11,6 +11,7 @@ use App\Http\Requests\Announcement\StoreRequest;
 use App\Models\Announcement;
 use App\Models\Certification;
 use App\Models\User;
+use App\Jobs\DispatchAnnouncementJob;
 use App\Notifications\Auth\AnnouncementNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
@@ -75,35 +76,7 @@ class AnnouncementManagementController extends Controller
             'created_by_user_id' => $request->user()->id,
         ]);
 
-        $recipients = $this->recipientsFor($announcement);
-
-        $dispatchedCount = 0;
-
-        foreach ($recipients as $recipient) {
-            $notification = new AnnouncementNotification($announcement);
-            $notification->id = (string) Str::uuid();
-
-            try {
-                Notification::sendNow($recipient, $notification, ['database']);
-            } catch (QueryException $e) {
-                report($e);
-
-                continue;
-            }
-
-            $dispatchedCount++;
-
-            try {
-                Notification::sendNow($recipient, $notification, ['mail']);
-            } catch (TransportExceptionInterface|RfcComplianceException $e) {
-                report($e);
-            }
-        }
-
-        $announcement->update([
-            'dispatched_count' => $dispatchedCount,
-            'dispatched_at' => now(),
-        ]);
+        DispatchAnnouncementJob::dispatch($announcement);
 
         return redirect()
             ->route('admin.announcements.index')
@@ -121,35 +94,5 @@ class AnnouncementManagementController extends Controller
         ]);
 
         return view('announcement.management.show', ['announcement' => $announcement]);
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    private function recipientsFor(Announcement $announcement): Collection
-    {
-        $query = User::query()
-            ->where('role', UserRole::Student->value)
-            ->where('status', UserStatus::InProgress->value);
-
-        $query = match ($announcement->target_type) {
-            AnnouncementTargetType::AllStudents => $query,
-
-            AnnouncementTargetType::Certification => $query->whereHas(
-                'enrollments',
-                function (Builder $enrollmentQuery) use ($announcement): void {
-                    $enrollmentQuery->where(
-                        'certification_id',
-                        $announcement->target_certification_id
-                    );
-                }
-            ),
-
-            AnnouncementTargetType::User => $query->whereKey(
-                $announcement->target_user_id
-            ),
-        };
-
-        return $query->get();
     }
 }

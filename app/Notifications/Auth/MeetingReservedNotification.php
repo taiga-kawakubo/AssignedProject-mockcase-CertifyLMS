@@ -6,10 +6,11 @@ namespace App\Notifications\Auth;
 
 use App\Models\Meeting;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class MeetingReservedNotification extends Notification
+class MeetingReservedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
