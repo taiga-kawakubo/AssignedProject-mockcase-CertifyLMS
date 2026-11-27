@@ -186,7 +186,7 @@ class SendMessageService
 
         } finally {
             if (! $confirmed) {
-                $aiChatUsageService->release($usage);
+                $aiChatUsageService->confirmFailure($usage);
             }
         }
     }
