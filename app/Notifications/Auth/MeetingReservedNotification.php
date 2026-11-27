@@ -16,6 +16,10 @@ class MeetingReservedNotification extends Notification implements ShouldQueue
 
     private Meeting $meeting;
 
+    public int $tries = 4;
+
+    public array $backoff = [10, 30, 60];
+
     /**
      * Create a new notification instance.
      */

@@ -14,6 +14,10 @@ class MeetingCanceledNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 4;
+
+    public array $backoff = [10, 30, 60];
+
     private Meeting $meeting;
 
     /**

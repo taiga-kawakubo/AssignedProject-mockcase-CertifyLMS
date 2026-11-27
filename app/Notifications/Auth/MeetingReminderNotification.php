@@ -16,6 +16,10 @@ class MeetingReminderNotification extends Notification implements ShouldQueue
 
     private Meeting $meeting;
 
+    public int $tries = 4;
+
+    public array $backoff = [10, 30, 60];
+
     private string $window;
 
     private string $channel;

@@ -14,12 +14,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Notifications\Auth\AnnouncementNotification;
-use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mime\Exception\RfcComplianceException;
+use Illuminate\Bus\Batch;
+use Illuminate\Support\Facades\Bus;
 
 class DispatchAnnouncementJob implements ShouldQueue
 {
@@ -39,33 +35,34 @@ class DispatchAnnouncementJob implements ShouldQueue
     {
         $recipients = $this->recipientsFor($this->announcement);
 
-        $dispatchedCount = 0;
+        $announcementId = $this->announcement->id;
+
+        $jobs = [];
 
         foreach ($recipients as $recipient) {
-            $notification = new AnnouncementNotification($this->announcement);
-            $notification->id = (string) Str::uuid();
-
-            try {
-                Notification::sendNow($recipient, $notification, ['database']);
-            } catch (QueryException $e) {
-                report($e);
-
-                continue;
-            }
-
-            $dispatchedCount++;
-
-            try {
-                Notification::sendNow($recipient, $notification, ['mail']);
-            } catch (TransportExceptionInterface|RfcComplianceException $e) {
-                report($e);
-            }
+            $sendAnnouncementJob = new SendAnnouncementJob($this->announcement, $recipient);
+            $jobs[] = $sendAnnouncementJob;
         }
-
-        $this->announcement->update([
-            'dispatched_count' => $dispatchedCount,
-            'dispatched_at' => now(),
-        ]);
+        if(empty($jobs)) {
+            $announcement = Announcement::find($announcementId);
+            if($announcement !== null) {
+                $announcement->update([
+                    'dispatched_at' => now(),
+                ]);
+            }
+        } else {
+            Bus::batch($jobs)
+                ->allowFailures()
+                ->finally(function (Batch $batch) use ($announcementId){
+                    $announcement = Announcement::find($announcementId);
+                    if($announcement !== null) {
+                        $announcement->update([
+                            'dispatched_at' => now(),
+                        ]);
+                    }
+                })
+                ->dispatch();
+        }
     }
 
     /**

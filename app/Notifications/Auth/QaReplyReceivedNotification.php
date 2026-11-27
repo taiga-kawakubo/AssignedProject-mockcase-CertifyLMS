@@ -16,6 +16,10 @@ class QaReplyReceivedNotification extends Notification implements ShouldQueue
 
     private QaThread $thread;
 
+    public int $tries = 4;
+
+    public array $backoff = [10, 30, 60];
+
     /**
      * Create a new notification instance.
      */

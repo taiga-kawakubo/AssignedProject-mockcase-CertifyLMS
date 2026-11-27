@@ -17,6 +17,10 @@ class InvitationMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
+    public int $tries = 4;
+
+    public array $backoff = [10, 30, 60];
+
     public function __construct(public Invitation $invitation) {}
 
     public function envelope(): Envelope
