@@ -1,20 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
 use App\Models\Announcement;
 use App\Models\User;
 use App\Notifications\Auth\AnnouncementNotification;
-
+use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Bus\Batchable;
-use Illuminate\Support\Facades\DB;
 
 class SendAnnouncementJob implements ShouldQueue
 {
@@ -30,13 +31,11 @@ class SendAnnouncementJob implements ShouldQueue
     private string $notificationId;
 
     public function __construct(
-        private Announcement $announcement, 
+        private Announcement $announcement,
         private User $user
-    )
-    {
+    ) {
         $this->notificationId = (string) Str::uuid();
     }
-    
 
     /**
      * Execute the job.
@@ -45,18 +44,24 @@ class SendAnnouncementJob implements ShouldQueue
     {
         $notification = new AnnouncementNotification($this->announcement);
         $notification->id = $this->notificationId;
-        DB::transaction(function() use ($notification){
+        DB::transaction(function () use ($notification) {
             $notificationExists = $this->user->notifications()
                 ->where('id', $this->notificationId)
                 ->exists();
-            
-            if(! $notificationExists){
+
+            if (! $notificationExists) {
                 Notification::sendNow($this->user, $notification, ['database']);
-                
-            $this->announcement->increment('dispatched_count');
-            } 
+
+                $this->announcement->increment('dispatched_count');
+            }
         });
 
         Notification::sendNow($this->user, $notification, ['mail']);
+    }
+
+    // 外部から呼び出す(testで使用)ために実装。
+    public function getUser(): User
+    {
+        return $this->user;
     }
 }

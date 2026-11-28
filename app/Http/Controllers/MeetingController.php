@@ -14,12 +14,12 @@ use App\Models\Enrollment;
 use App\Models\Meeting;
 use App\Services\MeetingQuotaService;
 use App\UseCases\Meeting\CancelAction;
+use App\UseCases\Meeting\FetchAvailabilityAction;
 use App\UseCases\Meeting\IndexAction;
 use App\UseCases\Meeting\IndexAsCoachAction;
 use App\UseCases\Meeting\ShowAction;
 use App\UseCases\Meeting\StoreAction;
 use App\UseCases\Meeting\UpsertMemoAction;
-use App\UseCases\Meeting\FetchAvailabilityAction;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -151,7 +151,7 @@ class MeetingController extends Controller
      * 担当コーチによる面談メモ作成・更新。canceled の面談にはメモを残せない。
      */
     public function upsertMemo(
-        Meeting $meeting, 
+        Meeting $meeting,
         UpsertMemoRequest $request,
         UpsertMemoAction $action
     ): RedirectResponse {
@@ -171,8 +171,8 @@ class MeetingController extends Controller
         FetchAvailabilityAction $action,
     ): JsonResponse {
         $date = Carbon::parse($request->validated('date'));
-        $slots = $action($enrollment,$date);
-        
+        $slots = $action($enrollment, $date);
+
         return response()->json([
             'date' => $date->toDateString(),
             'slots' => $slots->map(fn (array $slot) => [

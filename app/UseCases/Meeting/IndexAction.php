@@ -15,7 +15,7 @@ final class IndexAction
 {
     public function __construct(
         private readonly MeetingQuotaService $meetingQuota,
-    ){}
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -36,11 +36,11 @@ final class IndexAction
         };
 
         $meetingsRemaining = $this->meetingQuota->remaining($student);
-        
+
         return [
             'meetings' => $meetings,
             'filter' => $filter,
-            'meetingsRemaining' => $meetingsRemaining
+            'meetingsRemaining' => $meetingsRemaining,
         ];
     }
 }

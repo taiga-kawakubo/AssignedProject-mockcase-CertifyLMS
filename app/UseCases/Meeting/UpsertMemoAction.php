@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\UseCases\Meeting;
 
 use App\Enums\MeetingStatus;
-use App\Models\MeetingMemo;
 use App\Exceptions\Mentoring\MeetingStatusTransitionException;
 use App\Models\Meeting;
+use App\Models\MeetingMemo;
 use Illuminate\Support\Facades\DB;
-
 
 /**
  * 面談の状態を確認し、コーチの面談メモを作成または更新する。

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
 use App\Enums\AnnouncementTargetType;
@@ -7,14 +9,14 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\Announcement;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
+use Illuminate\Bus\Batch;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Bus\Batch;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 
 class DispatchAnnouncementJob implements ShouldQueue
@@ -26,7 +28,7 @@ class DispatchAnnouncementJob implements ShouldQueue
      */
     public function __construct(
         private Announcement $announcement,
-    ){}
+    ) {}
 
     /**
      * Execute the job.
@@ -43,9 +45,9 @@ class DispatchAnnouncementJob implements ShouldQueue
             $sendAnnouncementJob = new SendAnnouncementJob($this->announcement, $recipient);
             $jobs[] = $sendAnnouncementJob;
         }
-        if(empty($jobs)) {
+        if (empty($jobs)) {
             $announcement = Announcement::find($announcementId);
-            if($announcement !== null) {
+            if ($announcement !== null) {
                 $announcement->update([
                     'dispatched_at' => now(),
                 ]);
@@ -53,9 +55,9 @@ class DispatchAnnouncementJob implements ShouldQueue
         } else {
             Bus::batch($jobs)
                 ->allowFailures()
-                ->finally(function (Batch $batch) use ($announcementId){
+                ->finally(function (Batch $batch) use ($announcementId) {
                     $announcement = Announcement::find($announcementId);
-                    if($announcement !== null) {
+                    if ($announcement !== null) {
                         $announcement->update([
                             'dispatched_at' => now(),
                         ]);

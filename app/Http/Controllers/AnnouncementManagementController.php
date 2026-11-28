@@ -4,24 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\AnnouncementTargetType;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Http\Requests\Announcement\StoreRequest;
+use App\Jobs\DispatchAnnouncementJob;
 use App\Models\Announcement;
 use App\Models\Certification;
 use App\Models\User;
-use App\Jobs\DispatchAnnouncementJob;
-use App\Notifications\Auth\AnnouncementNotification;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 class AnnouncementManagementController extends Controller
 {
