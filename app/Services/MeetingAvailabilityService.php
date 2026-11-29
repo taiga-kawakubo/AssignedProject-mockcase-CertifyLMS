@@ -16,15 +16,20 @@ use Illuminate\Support\Collection;
  * 担当コーチ集合の面談可能時間枠を 60 分単位で展開し、空きスロットを集計する Service。
  *
  * 受講生の予約画面が「該当資格の担当コーチ全員の有効枠 Union」を 1 日単位で取得し、
- * 既存予約済時刻 を除外して各スロットの「予約可能なコーチ数」を返す。受講生にコーチ個別は提示せず、
- * 予約確定時にコーチを自動割当する。
+ * LMSの既存予約やGoogleカレンダーの予定と重なる枠をコーチごとに除外し、
+ * 各スロットの「予約可能なコーチ数」を返す。受講生には人数だけを提示し、予約確定時にコーチを自動割当する。
  */
 final class MeetingAvailabilityService
 {
+    public function __construct(
+        private readonly GoogleCalendarService $googleCalendarService,
+    ) {}
+
     /**
      * 指定 Certification の担当コーチ集合について、指定日 1 日分の 60 分単位空きスロットを返す。
      *
-     * 1 リクエストあたり availability 1 クエリ + meetings 1 クエリ で完結させる。
+     * コーチ・認証情報・稼働枠・既存面談をまとめて取得する。
+     * Googleの予定は、連携済みコーチごとに問い合わせる。
      *
      * @return Collection<int, array{slot_start: Carbon, slot_end: Carbon, available_coach_count: int}>
      */
@@ -34,11 +39,12 @@ final class MeetingAvailabilityService
         $dayEnd = $date->copy()->endOfDay();
         $dayOfWeek = $date->dayOfWeek;
 
-        $coaches = $certification->coaches()->get();
+        $coaches = $certification->coaches()
+            ->with('googleCredential')
+            ->get();
         if ($coaches->isEmpty()) {
             return collect();
         }
-
         $coachIds = $coaches->pluck('id')->all();
 
         $availabilities = CoachAvailability::query()
@@ -46,6 +52,28 @@ final class MeetingAvailabilityService
             ->where('day_of_week', $dayOfWeek)
             ->where('is_active', true)
             ->get();
+
+        // 連携済みコーチの予定を照会する。失敗時はLMS側の情報で空き枠を判定する。
+        $busyByCoach = [];
+
+        foreach ($coaches as $coach) {
+            $credential = $coach->googleCredential;
+
+            if ($credential === null) {
+                continue;
+            }
+            try {
+                $busyByCoach[$coach->id] =
+                    $this->googleCalendarService->busyPeriods(
+                        $credential,
+                        $dayStart,
+                        $dayEnd
+                    );
+            } catch (\Throwable $e) {
+                report($e);
+                $busyByCoach[$coach->id] = [];
+            }
+        }
 
         $existingMeetings = Meeting::query()
             ->whereIn('coach_id', $coachIds)
@@ -70,10 +98,30 @@ final class MeetingAvailabilityService
                 $coachId = $availability->coach_id;
                 $booked = $bookedByCoach[$coachId] ?? [];
 
-                if (! in_array($slotKey, $booked, true)) {
+                // 対象コーチのGoogleCalendarの予定を取り出す。
+                $busyPeriods = $busyByCoach[$coachId] ?? [];
+                $slotEnd = $slot->copy()->addHour();
+
+                // 面談の候補時間枠がGoogleCalendarの予定時間と重複していないか調べる。
+                $overlapsGoogle = false;
+                foreach ($busyPeriods as $period) {
+                    if (
+                        $period['start']->lt($slotEnd)
+                        && $period['end']->gt($slot)
+                    ) {
+                        $overlapsGoogle = true;
+                        break;
+                    }
+                }
+
+                // LMSにもGoogleにも予定がなければ人数に加える。
+                if (! in_array($slotKey, $booked, true)
+                    && ! $overlapsGoogle
+                ) {
                     $slotCounts[$slotKey] = ($slotCounts[$slotKey] ?? 0) + 1;
                 }
 
+                // 次の面談時間候補枠へ進む。
                 $slot->addHour();
             }
         }

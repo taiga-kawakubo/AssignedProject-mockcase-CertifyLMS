@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Notifications\Auth\MeetingCanceledNotification;
 use App\Notifications\Auth\MeetingReservedNotification;
 use App\Services\CoachMeetingLoadService;
+use App\Services\GoogleCalendarService;
 use App\Services\MeetingAvailabilityService;
 use App\Services\MeetingQuotaService;
 use App\UseCases\MeetingQuota\ConsumeQuotaAction;
@@ -170,6 +171,7 @@ class MeetingController extends Controller
         CoachMeetingLoadService $coachLoadService,
         MeetingQuotaService $quotaService,
         ConsumeQuotaAction $consumeAction,
+        GoogleCalendarService $googleCalendarService,
     ): RedirectResponse {
         $scheduledAt = Carbon::parse($request->validated('scheduled_at'));
         $topic = $request->validated('topic');
@@ -184,6 +186,7 @@ class MeetingController extends Controller
             $coachLoadService,
             $quotaService,
             $consumeAction,
+            $googleCalendarService,
         ) {
             if ($quotaService->remaining($student) < 1) {
                 throw new InsufficientMeetingQuotaException;
@@ -191,7 +194,7 @@ class MeetingController extends Controller
 
             $availabilityService->validateSlot($enrollment->certification, $scheduledAt);
 
-            $candidates = $this->findAvailableCoaches($enrollment->certification, $scheduledAt);
+            $candidates = $this->findAvailableCoaches($enrollment->certification, $scheduledAt, $googleCalendarService);
             if ($candidates->isEmpty()) {
                 throw new MeetingNoAvailableCoachException;
             }
@@ -230,6 +233,18 @@ class MeetingController extends Controller
             );
         }
 
+        // LMSで予約を確定した後にGoogleへ反映する。同期に失敗しても予約は維持する。
+        try {
+            $credential = $recipient->googleCredential;
+
+            if ($credential !== null) {
+                $eventId = $googleCalendarService->createMeetingEvent($credential, $meeting);
+                $meeting->update(['google_calendar_event_id' => $eventId]);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return redirect()
             ->route('meetings.show', $meeting)
             ->with('success', '面談を予約しました。');
@@ -242,6 +257,7 @@ class MeetingController extends Controller
     public function cancel(
         Meeting $meeting,
         RefundQuotaAction $refundAction,
+        GoogleCalendarService $googleCalendarService,
     ): RedirectResponse {
         $this->authorize('cancel', $meeting);
 
@@ -279,6 +295,19 @@ class MeetingController extends Controller
             $recipient->notify(
                 new MeetingCanceledNotification($meeting)
             );
+        }
+
+        // LMSで取消を確定した後にGoogleへ反映する。同期に失敗しても取消は維持する。
+        try {
+            $coach = $meeting->coach;
+            $credential = $coach?->googleCredential;
+
+            if ($credential !== null) {
+                $googleCalendarService->deleteMeetingEvent($credential, $meeting);
+                $meeting->update(['google_calendar_event_id' => null]);
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return redirect()
@@ -332,15 +361,19 @@ class MeetingController extends Controller
 
     /**
      * 担当コーチ集合のうち、(1) 当該時刻に有効な availability 枠があり、
-     * (2) 当該時刻に reserved / completed の Meeting を持たないコーチ集合を返す。
+     * (2) 当該時刻に reserved / completed の Meeting を持たないコーチを抽出する。
+     * Googleで予定の重複を確認できたコーチは除外し、未連携・照会失敗時はLMS側の条件で判定する。
      *
      * @return Collection<int, User>
      */
-    private function findAvailableCoaches(Certification $certification, Carbon $scheduledAt): Collection
-    {
+    private function findAvailableCoaches(
+        Certification $certification,
+        Carbon $scheduledAt,
+        GoogleCalendarService $googleCalendarService
+    ): Collection {
         $time = $scheduledAt->format('H:i:s');
 
-        return $certification->coaches()
+        $coaches = $certification->coaches()
             ->whereHas('coachAvailabilities', function ($q) use ($scheduledAt, $time) {
                 $q->where('day_of_week', $scheduledAt->dayOfWeek)
                     ->where('is_active', true)
@@ -351,6 +384,47 @@ class MeetingController extends Controller
                 $q->where('scheduled_at', $scheduledAt)
                     ->whereIn('status', [MeetingStatus::Reserved->value, MeetingStatus::Completed->value]);
             })
+            ->with('googleCredential')
             ->get();
+
+        $availableCoaches = collect();
+
+        foreach ($coaches as $coach) {
+            $credential = $coach->googleCredential;
+            $overlapsGoogle = false;
+            $meetingEnd = $scheduledAt->copy()->addHour();
+            $busyPeriods = [];
+
+            if ($credential !== null) {
+                try {
+                    $busyPeriods = $googleCalendarService->busyPeriods(
+                        $credential,
+                        $scheduledAt,
+                        $meetingEnd,
+                    );
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+
+                // 面談の候補時間枠がGoogleCalendarの予定時間と重複していないか調べる。
+                foreach ($busyPeriods as $period) {
+                    $start = $period['start'];
+                    $end = $period['end'];
+
+                    if (
+                        $scheduledAt->lt($end)
+                        && $meetingEnd->gt($start)
+                    ) {
+                        $overlapsGoogle = true;
+                        break;
+                    }
+                }
+            }
+            if (! $overlapsGoogle) {
+                $availableCoaches->push($coach);
+            }
+        }
+
+        return $availableCoaches;
     }
 }
