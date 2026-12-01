@@ -8,6 +8,7 @@ use App\Enums\AiChatMessageRole;
 use App\Enums\AiChatMessageStatus;
 use App\Enums\EnrollmentStatus;
 use App\Exceptions\AiChat\GeminiApiKeyNotConfiguredException;
+use App\Http\Controllers\AiChatMessageController;
 use App\Models\AiChatConversation;
 use App\Models\AiChatMessage;
 use Illuminate\Support\Facades\DB;
@@ -104,7 +105,7 @@ class SendMessageService
                 report($e);
 
                 $errorContent = $e instanceof GeminiApiKeyNotConfiguredException
-                    ? '現在、AI相談を利用できません。Gemini APIキーの設定をしてください。'
+                    ? '送信に失敗しました。'
                     : '回答を取得できませんでした。もう一度お試しください。';
 
                 $errorMessage = $conversation->messages()->create([
@@ -186,7 +187,7 @@ class SendMessageService
 
         } finally {
             if (! $confirmed) {
-                $aiChatUsageService->release($usage);
+                $aiChatUsageService->confirmFailure($usage);
             }
         }
     }

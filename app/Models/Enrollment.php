@@ -194,7 +194,7 @@ class Enrollment extends Model
     }
 
     /**
-     * @return HasMany<AiChatMessage, $this>
+     * @return HasMany<AiChatConversation, $this>
      */
     public function aiChatConversation(): HasMany
     {
