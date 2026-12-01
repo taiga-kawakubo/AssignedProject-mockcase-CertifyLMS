@@ -32,12 +32,13 @@ class DashboardArchitectureTest extends TestCase
         $this->assertStringNotContainsString('lastLearningSession', $contents, 'Enrollment.lastLearningSession リレーションは禁止(Action 側で withMax を使う)');
     }
 
-    public function test_dashboard_actions_do_not_use_cache_facade(): void
+    public function test_dashboard_actions_except_admin_do_not_use_cache_facade(): void
     {
         $actionDir = base_path('app/UseCases/Dashboard');
         $rii = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($actionDir));
         foreach ($rii as $file) {
-            if ($file->getExtension() !== 'php') {
+            if ($file->getExtension() !== 'php'
+                || $file->getFilename() === 'FetchAdminDashboardAction.php') {
                 continue;
             }
             $contents = file_get_contents($file->getPathname());

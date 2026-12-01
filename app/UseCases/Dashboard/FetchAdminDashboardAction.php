@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Models\User;
 use App\Services\EnrollmentStatsService;
 use App\UseCases\Dashboard\ViewModels\AdminDashboardViewModel;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * 管理者ダッシュボードの ViewModel を組み立てる Action。
@@ -17,6 +18,7 @@ use App\UseCases\Dashboard\ViewModels\AdminDashboardViewModel;
  * (admin 宛通知は notification spec で発火しないため、admin 通知導線は実用上死に機能になる)。
  *
  * 本 Action は集計の取得とセクション単位の例外フォールバック(safe)のみを担う(薄い集約に保つ)。
+ * 本 Action は集計結果のキャッシュによる再利用と、セクション単位の例外フォールバック（safe）を担う。
  *
  * @see DashboardController::index()
  */
@@ -30,8 +32,21 @@ final class FetchAdminDashboardAction
 
     public function __invoke(User $admin): AdminDashboardViewModel
     {
-        $kpi = $this->safe(fn () => $this->stats->adminKpi());
-        $completionRate = $this->safe(fn () => $this->stats->completionRateByCertification());
+        $kpi = $this->safe(fn () => Cache::remember(
+            config('dashboard.admin_kpi_cache_key'),
+            config('dashboard.cache_ttl'),
+            function () {
+                return $this->stats->adminKpi();
+            })
+        );
+
+        $completionRate = $this->safe(fn () => Cache::remember(
+            config('dashboard.admin_completion_rate_cache_key'),
+            config('dashboard.cache_ttl'),
+            function () {
+                return $this->stats->completionRateByCertification();
+            })
+        );
 
         $byCertificationTop10 = $kpi !== null
             ? collect($kpi['by_certification'])->take(10)
