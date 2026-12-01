@@ -261,7 +261,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(12, $message->input_tokens);
     }
 
-    public function test_it_returns_a_setup_notice_when_the_gemini_api_key_is_missing(): void
+    public function test_it_returns_a_failure_notice_when_the_gemini_api_key_is_missing(): void
     {
         // Arrange
         config(['services.gemini.gemini_api_key' => '']);
@@ -286,7 +286,7 @@ class SendMessageServiceTest extends TestCase
         // Assert
         $this->assertSame(AiChatMessageStatus::Error, $message->status);
         $this->assertSame(
-            '現在、AI相談を利用できません。Gemini APIキーの設定をしてください。',
+            '送信に失敗しました。',
             $message->content,
         );
         Http::assertNothingSent();
