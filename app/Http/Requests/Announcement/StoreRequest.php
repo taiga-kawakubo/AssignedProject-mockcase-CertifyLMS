@@ -13,6 +13,10 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * 管理者のお知らせ作成リクエスト。
+ * 配信対象の種別に応じて、資格ID・ユーザーIDの必須／指定禁止を切り替える。
+ */
 class StoreRequest extends FormRequest
 {
     /**

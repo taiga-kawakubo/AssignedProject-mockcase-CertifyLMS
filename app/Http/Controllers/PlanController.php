@@ -15,6 +15,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * 管理者向けの受講プランマスタ管理Controller。
+ * 一覧・詳細表示、作成・更新・削除、公開・アーカイブ・下書きへの復帰を扱う。
+ */
 class PlanController extends Controller
 {
     public function index(IndexRequest $request): View

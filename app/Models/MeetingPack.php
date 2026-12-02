@@ -61,7 +61,7 @@ class MeetingPack extends Model
     }
 
     /**
-     * @return HasMany<Payment>
+     * @return HasMany<Payment, $this>
      */
     public function payments(): HasMany
     {

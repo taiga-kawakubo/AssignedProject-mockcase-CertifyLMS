@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\Cache;
  * 修了申請待ち一覧 / プラン期限切れ / 滞留検知 / 直近通知は本ロールでは表示しない
  * (admin 宛通知は notification spec で発火しないため、admin 通知導線は実用上死に機能になる)。
  *
- * 本 Action は集計の取得とセクション単位の例外フォールバック(safe)のみを担う(薄い集約に保つ)。
- * 本 Action は集計結果のキャッシュによる再利用と、セクション単位の例外フォールバック（safe）を担う。
+ * 全体KPIと資格別修了率を設定されたTTLでキャッシュし、
+ * 集計取得に失敗した場合は全体KPIと資格別終了率単位で代替処理へ切り替える。
  *
  * @see DashboardController::index()
  */

@@ -17,15 +17,16 @@ class SendMeetingRemindersCommand extends Command
     /**
      * 予約済み面談の当事者へ、前日または開始約1時間前のリマインダーを送る。
      *
-     * eveは翌日開始の面談を対象とし、15分ごとに実行する。
-     * one_hour_beforeは開始まで55〜60分の面談を対象とし、毎分実行する。
-     * 未送信の面談は、この時間帯にある間、次回実行でも候補になる。
+     * eve は翌日開始の面談を対象とし、15分ごとに実行する。
+     * one_hour_before は開始まで55〜60分の面談を対象とし、毎分実行する。
+     * キュー投入を手配できなかった対象は、対象時間帯内の次回実行で再判定する。
      */
     protected $signature = 'notifications:send-meeting-reminders {--window=eve}';
 
     protected $description = '予約済み面談の前日または開始約1時間前にリマインダーを送る。';
 
-    // アプリ内通知とメール通知の重複を防止するために、受講生とコーチのアプリ内通知とメール通知のそれぞれを更新する実装内容。
+    // 面談行をロックし、通知時点・受信者・チャネルごとのキュー登録の重複を防ぐ。
+    // notified_atは送信完了日時ではなく、キュー投入を手配した日時として扱う。
     private function sendStudentDatabaseReminder(Meeting $meeting, string $window, $columns): void
     {
         DB::transaction(function () use ($meeting, $window, $columns): void {

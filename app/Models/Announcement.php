@@ -10,6 +10,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+
+/**
+ * 管理者が配信するお知らせと、配信対象・配信状況を保持するModel。
+ *
+ * dispatched_countはDB通知を新規保存した受信者数で、メールの送信成功数ではない。
+ * dispatched_atは対象者への配信処理が一巡した日時で、全員への送信成功を意味しない。
+ *
+ * 関連: Certification(対象資格) / User(対象ユーザー・作成者)
+ */
+
 class Announcement extends Model
 {
     use HasFactory, HasUlids;

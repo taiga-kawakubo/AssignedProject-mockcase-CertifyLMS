@@ -267,7 +267,7 @@ class AdminDashboardCacheTest extends TestCase
             '資格別修了率がキャッシュに保存されているはず',
         );
 
-        // 退会処理を確定し、両方の集計キャッシュが削除されることを確認する。
+        // 退会処理を意図的にロールバックし、両方の集計キャッシュが保持されることを確認する。
         try {
             DB::transaction(function () use ($student) {
                 app(UserWithdrawalService::class)->withdraw($student);

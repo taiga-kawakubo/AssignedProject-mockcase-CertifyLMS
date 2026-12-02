@@ -18,6 +18,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
+/**
+ * 同期キューで並行実行し、面談行のロックによる重複防止を検証する。
+ * databaseキューへの投入やWorkerの処理は、このテストの検証対象外。
+ */
 class MeetingReminderConcurrencyTest extends TestCase
 {
     use DatabaseMigrations;

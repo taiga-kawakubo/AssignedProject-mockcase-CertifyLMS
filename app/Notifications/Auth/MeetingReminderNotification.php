@@ -10,6 +10,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/**
+ * 前日・開始約1時間前の面談リマインダーを組み立てる。
+ * チャネルごとにキュー登録を管理するため、指定された1チャネルだけを返す。
+ */
 class MeetingReminderNotification extends Notification implements ShouldQueue
 {
     use Queueable;

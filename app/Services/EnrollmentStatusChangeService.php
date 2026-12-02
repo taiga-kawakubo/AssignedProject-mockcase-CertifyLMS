@@ -12,13 +12,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Enrollment 状態遷移の監査ログ(`EnrollmentStatusLog`)を INSERT する Service。
+ * 受講登録の状態遷移を監査ログ（EnrollmentStatusLog）へ記録するService。
  *
- * 呼出側 Action がトランザクション内で recordStatusChange() を呼ぶ前提。本 Service 自体は
- * DB::transaction() を持たない(`backend-services.md` の規約準拠、ステートレス INSERT only)。
+ * 呼出側Actionがトランザクション内でrecordStatusChange()を呼ぶ前提。
+ * 本Service自体はDB::transaction()を持たない。
  *
- * `final` 不採用: Mockery で recordStatusChange を mock してトランザクション原子性の rollback 検証を
- * Action テストで行う可能性があるため(`UserStatusChangeService` と同じ判断軸)。
+ * commit後に管理者ダッシュボードの集計キャッシュを削除する。
  */
 final class EnrollmentStatusChangeService
 {

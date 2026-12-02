@@ -11,6 +11,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * ログインユーザー本人のプロフィール表示・更新を扱うController。
+ * コーチの場合のみ、固定面談URLも更新対象とする。
+ */
 class ProfileController extends Controller
 {
     public function index(Request $request): View

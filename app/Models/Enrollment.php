@@ -185,6 +185,8 @@ class Enrollment extends Model
     }
 
     /**
+     * 親の受講登録が論理削除されている場合は、メモを取得対象から除外する。
+     * 
      * @return HasMany<EnrollmentNote, $this>
      */
     public function notes(): HasMany

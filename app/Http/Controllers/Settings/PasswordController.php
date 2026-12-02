@@ -9,6 +9,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
+/**
+ * ログインユーザー本人のパスワード更新を扱うController。
+ * 入力検証と更新は、Fortifyの既存Actionへ委譲する。
+ */
 class PasswordController extends Controller
 {
     public function update(Request $request, UpdateUserPassword $action): RedirectResponse

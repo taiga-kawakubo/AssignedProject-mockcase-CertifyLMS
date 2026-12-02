@@ -13,6 +13,10 @@ use App\Notifications\Auth\QaReplyReceivedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/**
+ * 質問への回答投稿と、回答者本人による編集・削除を扱うController。
+ * 質問と回答を受け取る操作では、回答が対象の質問に属することも確認する。
+ */
 class QaReplyController extends Controller
 {
     public function store(StoreRequest $request, QaThread $thread): RedirectResponse

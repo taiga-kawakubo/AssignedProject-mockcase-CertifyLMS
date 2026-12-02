@@ -93,7 +93,7 @@ final class StoreAction
                     'meeting_url_snapshot' => $coach->meeting_url,
                 ]);
             } catch (UniqueConstraintViolationException $e) {
-                // 同時刻に他受講生が先行予約した race condition: UNIQUE(coach_id, scheduled_at) で弾かれた
+                // 同じコーチへの予約処理を1件ずつ順番に進め、ロック取得後に同時刻の予約を再確認する。
                 throw new MeetingNoAvailableCoachException($e);
             }
 

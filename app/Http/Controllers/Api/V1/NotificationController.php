@@ -11,8 +11,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
+/**
+ * 通知ポップオーバー向けの一覧取得・個別既読化・全件既読化を扱うAPI。
+ * 操作対象はログインユーザー本人の通知に限定する。
+ */
 class NotificationController extends Controller
 {
+    /**
+     * 全通知と未読通知を、それぞれ最新10件取得する。
+     * unread_countは表示件数ではなく、本人の未読通知全体の件数を返す。
+     */
     public function index(Request $request): AnonymousResourceCollection
     {
         $user = $request->user();

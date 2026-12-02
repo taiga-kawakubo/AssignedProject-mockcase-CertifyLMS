@@ -11,6 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * ログインユーザー本人のプロフィール画像の保存・削除を扱うController。
+ * 画像を差し替えた場合は、不要になった旧画像をストレージから削除する。
+ */
 class AvatarController extends Controller
 {
     public function store(StoreRequest $request): RedirectResponse

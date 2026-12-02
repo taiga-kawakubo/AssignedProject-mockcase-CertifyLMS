@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
+/**
+ * 1人分のお知らせのDB通知保存とメール送信を行う。
+ *
+ * 同じJobの再試行では通知IDを再利用し、
+ * 保存済みのDB通知と配信件数を重複して追加しない。
+ */
 class SendAnnouncementJob implements ShouldQueue
 {
     use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -25,9 +31,7 @@ class SendAnnouncementJob implements ShouldQueue
 
     public array $backoff = [10, 30, 60];
 
-    /**
-     * Create a new job instance.
-     */
+    /** 同じJobの再試行でも維持する通知ID。 */
     private string $notificationId;
 
     public function __construct(
@@ -55,7 +59,7 @@ class SendAnnouncementJob implements ShouldQueue
                 $this->announcement->increment('dispatched_count');
             }
         });
-
+        // メール失敗時もDB通知を残し、Jobの再試行ではメール送信を再度試みる。
         Notification::sendNow($this->user, $notification, ['mail']);
     }
 

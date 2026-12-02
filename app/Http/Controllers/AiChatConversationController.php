@@ -18,11 +18,11 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * index: AIChat相談の会話一覧の表示
- * store: 新しい会話の作成
- * show: 会話と履歴の表示
- * update: 会話のタイトルの編集
- * destroy:　会話の削除
+ * 受講生本人のAI相談の会話作成・表示・タイトル編集・削除を扱うController。
+ *
+ * indexでは既存の会話詳細へ移動し、会話がない場合は空状態の画面を表示する。
+ * 教材からの相談では、本人と同じSectionに紐づく既存会話を再利用する。
+ * 
  **/
 class AiChatConversationController extends Controller
 {

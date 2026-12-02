@@ -11,6 +11,10 @@ use App\Models\EnrollmentGoal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/**
+ * 受講登録に紐づく個人学習目標の作成・編集・削除と、達成状態の切り替えを扱うController。
+ * 操作後は対象の受講登録詳細へ戻る。
+ */
 class EnrollmentGoalController extends Controller
 {
     public function store(StoreRequest $request, Enrollment $enrollment): RedirectResponse

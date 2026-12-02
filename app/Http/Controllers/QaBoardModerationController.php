@@ -13,6 +13,12 @@ use App\Models\QaThread;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/**
+ * 管理者向けの質問掲示板モデレーションを扱うController。
+ *
+ * 公開停止中を含む全資格の質問を閲覧し、質問・回答を削除できる。
+ * 内容の編集や解決状態の変更は扱わない。
+ */
 class QaBoardModerationController extends Controller
 {
     public function index(IndexRequest $request): View

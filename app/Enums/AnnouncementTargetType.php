@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+/**
+ * 管理者のお知らせの配信対象種別を表すEnum。
+ * 全受講生・指定資格の受講生・指定ユーザーの3種類を扱う。
+ */
+
 enum AnnouncementTargetType: string
 {
     case AllStudents = 'all_students';

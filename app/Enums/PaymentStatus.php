@@ -7,9 +7,9 @@ namespace App\Enums;
 /**
  * 追加面談パックの購入ごとの決済状態。
  *
- * Pending は決済結果の確定待ち、Failed は決済が成立しなかった状態を表す。
+ * Pending は決済結果の確定待ちを表す。
  * Succeeded は支払いを確認し、面談回数の加算まで完了した状態を表す。
- * Failed は支払いを確認し、失敗した状態を表す。
+ * Failed は決済が成立しなかった状態を表す。
  * Refunded は管理者向けの購入履歴で返金済みを表示するための状態。
  */
 enum PaymentStatus: string

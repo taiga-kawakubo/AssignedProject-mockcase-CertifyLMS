@@ -11,6 +11,10 @@ use App\Models\EnrollmentNote;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/**
+ * コーチ・管理者向けの受講登録内部メモの作成・編集・削除を扱うController。
+ * 操作可否はPolicyで判定し、操作後は対象の受講登録詳細へ戻る。
+ */
 class EnrollmentNoteController extends Controller
 {
     public function store(StoreRequest $request, Enrollment $enrollment): RedirectResponse
