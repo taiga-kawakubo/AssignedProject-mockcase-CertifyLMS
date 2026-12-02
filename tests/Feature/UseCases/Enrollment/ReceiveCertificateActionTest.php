@@ -13,7 +13,10 @@ use App\Models\MockExam;
 use App\Models\MockExamSession;
 use App\Models\User;
 use App\UseCases\Enrollment\ReceiveCertificateAction;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -26,14 +29,20 @@ class ReceiveCertificateActionTest extends TestCase
 
     public function test_successfully_issues_certificate_and_records_status_log_when_all_published_exams_passed(): void
     {
+        // Arrange
+        $disk = Storage::fake('private');
         $student = User::factory()->student()->inProgress()->create();
         $certification = Certification::factory()->published()->create();
         $enrollment = Enrollment::factory()->for($student)->for($certification)->learning()->create();
         $exam = MockExam::factory()->for($certification)->create(['is_published' => true]);
         MockExamSession::factory()->for($enrollment)->for($exam)->create(['pass' => true]);
 
+        // Act
         $certificate = app(ReceiveCertificateAction::class)($enrollment);
 
+        // Assert
+        $disk->assertExists($certificate->pdf_path);
+        $this->assertStringStartsWith('%PDF-', $disk->get($certificate->pdf_path));
         $this->assertSame($enrollment->id, $certificate->enrollment_id);
         $this->assertSame($student->id, $certificate->user_id);
         $this->assertDatabaseHas('enrollments', [
@@ -48,6 +57,37 @@ class ReceiveCertificateActionTest extends TestCase
             'changed_by_user_id' => $student->id,
             'changed_reason' => '受講生による修了証受領',
         ]);
+    }
+
+    public function test_rolls_back_certificate_receipt_when_pdf_storage_fails(): void
+    {
+        // Arrange
+        $student = User::factory()->student()->inProgress()->create();
+        $certification = Certification::factory()->published()->create();
+        $enrollment = Enrollment::factory()->for($student)->for($certification)->learning()->create();
+        $exam = MockExam::factory()->for($certification)->create(['is_published' => true]);
+        MockExamSession::factory()->for($enrollment)->for($exam)->create(['pass' => true]);
+
+        $disk = $this->createMock(FilesystemAdapter::class);
+        $disk->expects($this->once())->method('put')->willReturn(false);
+        Storage::shouldReceive('disk')->with('private')->once()->andReturn($disk);
+
+        // Act
+        try {
+            app(ReceiveCertificateAction::class)($enrollment);
+            $this->fail('修了証PDFの保存失敗時に例外が発生するはずです。');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('修了証PDFの保存に失敗しました。', $exception->getMessage());
+        }
+
+        // Assert
+        $this->assertDatabaseMissing('certificates', ['enrollment_id' => $enrollment->id]);
+        $this->assertDatabaseMissing('enrollment_status_logs', [
+            'enrollment_id' => $enrollment->id,
+            'to_status' => EnrollmentStatus::Passed->value,
+        ]);
+        $this->assertSame(EnrollmentStatus::Learning, $enrollment->refresh()->status);
+        $this->assertNull($enrollment->passed_at);
     }
 
     public function test_throws_when_not_eligible_due_to_unpassed_exam(): void

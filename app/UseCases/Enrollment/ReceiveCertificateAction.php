@@ -9,6 +9,7 @@ use App\Exceptions\Enrollment\CompletionNotEligibleException;
 use App\Exceptions\Enrollment\EnrollmentNotLearningException;
 use App\Models\Certificate;
 use App\Models\Enrollment;
+use App\Services\CertificatePdfService;
 use App\Services\CompletionEligibilityService;
 use App\Services\EnrollmentStatusChangeService;
 use App\UseCases\Certificate\IssueAction as IssueCertificateAction;
@@ -33,6 +34,7 @@ final class ReceiveCertificateAction
     public function __construct(
         private readonly CompletionEligibilityService $eligibility,
         private readonly EnrollmentStatusChangeService $statusChanger,
+        private readonly CertificatePdfService $certificatePdf,
         private readonly IssueCertificateAction $issueCertificate,
     ) {}
 
@@ -65,6 +67,8 @@ final class ReceiveCertificateAction
             );
 
             $certificate = ($this->issueCertificate)($enrollment->refresh());
+
+            $this->certificatePdf->generateAndStore($certificate);
 
             return $certificate;
         });
