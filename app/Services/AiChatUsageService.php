@@ -13,7 +13,7 @@ use LogicException;
 /**
  * 受講生ごとのAI相談の送信枠を、日本時間の送信日単位で管理する。
  *
- * 成功済みと処理中の枠を全会話で合算し、1日50枠を上限とする。
+ * 成功・失敗・処理中の枠を全会話で合算し、1日50枠を上限とする。
  */
 class AiChatUsageService
 {
@@ -41,7 +41,7 @@ class AiChatUsageService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $usedSlots = $usage->success_count + $usage->reserved_count;
+            $usedSlots = $usage->success_count + $usage->failed_count + $usage->reserved_count;
 
             if ($usedSlots >= 50) {
                 throw new HttpResponseException(
@@ -80,9 +80,9 @@ class AiChatUsageService
     }
 
     /**
-     * 回答の保存を確定できなかったとき、成功回数を増やさずに確保済みの1枠を解放する。
+     * 回答の保存を確定できなかったとき、確保済みの1枠を失敗回数へ移す。
      */
-    public function release(AiChatDailyUsage $usage): void
+    public function confirmFailure(AiChatDailyUsage $usage): void
     {
         DB::transaction(function () use ($usage) {
             $lockedUsage = AiChatDailyUsage::query()
@@ -91,10 +91,11 @@ class AiChatUsageService
                 ->firstOrFail();
 
             if ($lockedUsage->reserved_count < 1) {
-                throw new LogicException('解放できる送信枠がありません。');
+                throw new LogicException('確保された送信枠がありません。');
             }
 
             $lockedUsage->update([
+                'failed_count' => $lockedUsage->failed_count + 1,
                 'reserved_count' => $lockedUsage->reserved_count - 1,
             ]);
         });

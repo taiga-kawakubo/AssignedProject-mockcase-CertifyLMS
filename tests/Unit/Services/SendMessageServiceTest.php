@@ -261,7 +261,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(12, $message->input_tokens);
     }
 
-    public function test_it_returns_a_setup_notice_when_the_gemini_api_key_is_missing(): void
+    public function test_it_returns_a_failure_notice_when_the_gemini_api_key_is_missing(): void
     {
         // Arrange
         config(['services.gemini.gemini_api_key' => '']);
@@ -286,7 +286,7 @@ class SendMessageServiceTest extends TestCase
         // Assert
         $this->assertSame(AiChatMessageStatus::Error, $message->status);
         $this->assertSame(
-            '現在、AI相談を利用できません。Gemini APIキーの設定をしてください。',
+            '送信に失敗しました。',
             $message->content,
         );
         Http::assertNothingSent();
@@ -678,7 +678,7 @@ class SendMessageServiceTest extends TestCase
         $this->assertSame(0, $usage->reserved_count);
     }
 
-    public function test_a_failed_send_releases_only_its_own_slot_without_increasing_the_success_count(): void
+    public function test_a_failed_send_counts_toward_the_daily_limit_without_releasing_another_reserved_slot(): void
     {
         $this->travelTo(Carbon::parse('2026-11-07 10:00:00', 'Asia/Tokyo'));
         $student = User::factory()->student()->inProgress()->create();
@@ -707,6 +707,25 @@ class SendMessageServiceTest extends TestCase
 
         $this->assertSame(AiChatMessageStatus::Error, $message->status);
         $this->assertSame(48, $usage->refresh()->success_count);
+        $this->assertSame(1, $usage->failed_count);
+        $this->assertSame(1, $usage->reserved_count);
+
+        try {
+            (new SendMessageService)->sendMessage(
+                $conversation,
+                '上限到達後の質問',
+                $geminiService,
+                new AiChatUsageService,
+                $this->titleServiceForUnrelatedTests(),
+            );
+            $this->fail('利用上限に達したため送信は拒否される必要があります。');
+        } catch (HttpResponseException $exception) {
+            $this->assertSame(429, $exception->getResponse()->getStatusCode());
+        }
+
+        $this->assertSame(2, $conversation->messages()->count());
+        $this->assertSame(48, $usage->refresh()->success_count);
+        $this->assertSame(1, $usage->failed_count);
         $this->assertSame(1, $usage->reserved_count);
     }
 
