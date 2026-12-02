@@ -23,7 +23,9 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LearningHourTargetController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MeetingPackController;
+use App\Http\Controllers\MeetingQuotaCheckoutController;
 use App\Http\Controllers\MeetingQuotaHistoryController;
+use App\Http\Controllers\MeetingQuotaStripeWebhookController;
 use App\Http\Controllers\MockExamAnswerController;
 use App\Http\Controllers\MockExamCatalogController;
 use App\Http\Controllers\MockExamController;
@@ -519,6 +521,15 @@ Route::middleware(['auth', 'role:coach'])
 Route::middleware(['auth', 'role:student', 'active-learning'])->prefix('meeting-quota')->name('meeting-quota.')->group(function () {
     // 面談回数履歴
     Route::get('history', [MeetingQuotaHistoryController::class, 'index'])->name('history');
+    // 面談パック購入履歴
+    Route::get('/checkout', [MeetingQuotaCheckoutController::class, 'index'])
+        ->name('checkout.select');
+    // 面談パックの購入
+    Route::post('/checkout', [MeetingQuotaCheckoutController::class, 'store'])
+        ->name('checkout.create');
+    // 面談パック購入後の完了画面
+    Route::get('/success', [MeetingQuotaCheckoutController::class, 'success'])
+        ->name('success');
 });
 
 // ============================================================
@@ -726,3 +737,8 @@ Route::middleware(['auth', 'role:student', 'active-learning', 'ai-chat-enabled']
         Route::delete('conversations/{conversation}', [AiChatConversationController::class, 'destroy'])
             ->name('conversations.destroy');
     });
+
+// ============================================================
+// Stripeの実装 — Stripeからの通知を受け取る
+// ============================================================
+Route::post('/webhooks/stripe', MeetingQuotaStripeWebhookController::class);
