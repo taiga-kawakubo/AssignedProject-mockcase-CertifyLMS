@@ -156,3 +156,25 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 Google連携のアクセストークン・リフレッシュトークンは、
 本番運用では暗号化して保存することを推奨します。
 認証情報の暗号化処理の実装は、本チケットの対象外です。
+
+
+## Gemini AI相談の設定
+
+1. [Google AI Studio](https://aistudio.google.com/apikey)でGemini APIキーを取得します。
+2. `.env`に`GEMINI_API_KEY`と`GEMINI_MODEL`を設定します。モデル名は利用するモデルのIDを指定してください。
+
+```dotenv
+GEMINI_API_KEY=取得したAPIキー
+GEMINI_MODEL=利用するモデル名
+AI_CHAT_ENABLED=true
+AI_CHAT_AUTO_TITLE_ENABLED=true
+```
+
+3. 設定キャッシュを使用している場合は、`sail artisan config:clear`を実行します。
+4. 学習中の受講生でログインし、AI相談から質問を送信して回答を確認します。
+
+`AI_CHAT_ENABLED=false`でAI相談全体を無効にできます。未設定時は有効です。
+`AI_CHAT_AUTO_TITLE_ENABLED=false`で最初のAI回答後のタイトル自動生成のみを無効にできます。未設定時は有効で、無効時も相談とタイトルの手動編集は利用できます。
+日次送信上限は受講生1人あたり50回で、失敗した送信も含みます。日付は日本時間を基準に切り替わります。
+
+[Google公式のAPIキー設定手順](https://ai.google.dev/gemini-api/docs/api-key?hl=ja)

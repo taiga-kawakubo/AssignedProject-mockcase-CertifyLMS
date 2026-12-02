@@ -192,4 +192,12 @@ class Enrollment extends Model
         return $this->hasMany(EnrollmentNote::class)
             ->whereHas('enrollment');
     }
+
+    /**
+     * @return HasMany<AiChatConversation, $this>
+     */
+    public function aiChatConversation(): HasMany
+    {
+        return $this->hasMany(AiChatConversation::class);
+    }
 }

@@ -300,6 +300,26 @@ class User extends Authenticatable
     }
 
     /**
+     * 受講生が所有するAI相談の会話。
+     *
+     * @return HasMany<AiChatConversation, $this>
+     */
+    public function aiChatConversations(): HasMany
+    {
+        return $this->hasMany(AiChatConversation::class);
+    }
+
+    /**
+     * 受講生のAI相談の日別利用記録
+     *
+     * @return HasMany<AiChatDailyUsage, $this>
+     */
+    public function aiChatDailyUsages(): HasMany
+    {
+        return $this->hasMany(AiChatDailyUsage::class);
+    }
+
+    /**
      * Laravel フレームワーク側のシグナル(`Illuminate\Foundation\Auth\User::sendPasswordResetNotification($token)`)
      * との LSP 整合のため、引数に型宣言を付与しない(親クラスが parameter type なしで宣言しているため)。
      *
