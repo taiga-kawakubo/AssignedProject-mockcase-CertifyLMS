@@ -82,10 +82,9 @@ class DispatchAnnouncementJob implements ShouldQueue
             AnnouncementTargetType::Certification => $query->whereHas(
                 'enrollments',
                 function (Builder $enrollmentQuery) use ($announcement): void {
-                    $enrollmentQuery->where(
-                        'certification_id',
-                        $announcement->target_certification_id
-                    );
+                    $enrollmentQuery
+                        ->where('certification_id', $announcement->target_certification_id)
+                        ->learning();
                 }
             ),
 

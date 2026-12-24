@@ -86,6 +86,13 @@ class DeliveryTest extends TestCase
             ->learning()
             ->create();
 
+        $passedStudent = User::factory()->student()->inProgress()->create();
+        Enrollment::factory()
+            ->for($passedStudent)
+            ->for($certification)
+            ->passed()
+            ->create();
+
         // Act
         $response = $this->actingAs($admin)
             ->post(route('admin.announcements.store'), [
@@ -107,6 +114,11 @@ class DeliveryTest extends TestCase
 
         Notification::assertNotSentTo(
             $otherStudent,
+            AnnouncementNotification::class
+        );
+
+        Notification::assertNotSentTo(
+            $passedStudent,
             AnnouncementNotification::class
         );
 
