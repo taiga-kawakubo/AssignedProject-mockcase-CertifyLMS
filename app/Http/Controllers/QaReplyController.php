@@ -30,7 +30,8 @@ class QaReplyController extends Controller
         $recipient = $thread->user;
 
         if (
-            $recipient->status === UserStatus::InProgress
+            $recipient !== null
+            && $recipient->status === UserStatus::InProgress
             && ! $recipient->is($request->user())
         ) {
             $recipient->notify(
