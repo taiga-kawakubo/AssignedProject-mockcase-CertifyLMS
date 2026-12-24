@@ -147,7 +147,7 @@ class CrudTest extends TestCase
         // Assert
         $plan = Plan::query()->where('name', '新規3か月プラン')->sole();
 
-        $response->assertRedirect(route('admin.plans.show', $plan));
+        $response->assertRedirect(route('admin.plans.index'));
         $this->assertDatabaseHas('plans', [
             'id' => $plan->id,
             'name' => '新規3か月プラン',
