@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
  * (admin 宛通知は notification spec で発火しないため、admin 通知導線は実用上死に機能になる)。
  *
  * 全体KPIと資格別修了率を設定されたTTLでキャッシュし、
- * 集計取得に失敗した場合は全体KPIと資格別終了率単位で代替処理へ切り替える。
+ * 集計取得に失敗した場合は全体KPIと資格別修了率単位で代替処理へ切り替える。
  *
  * @see DashboardController::index()
  */
