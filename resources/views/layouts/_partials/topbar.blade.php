@@ -5,6 +5,9 @@
 --}}
 @php
     $user = auth()->user();
+    $canOpenNotificationPopover = 
+        $user?->role === \App\Enums\UserRole::Student
+        || $user?->role === \App\Enums\UserRole::Coach;
     $notificationBadge = $notificationBadge ?? 0;
     // 教材検索は受講生のみが対象（管理者・コーチ向けの横断検索エンドポイントは存在しない）。
     // 検索結果はデフォルト資格にスコープされるため、デフォルト資格が設定されているときだけ検索バーを出す。
@@ -44,7 +47,7 @@
     <div class="flex-1"></div>
 
     {{-- 通知ベル + 通知ポップオーバー(ベル横アンカー) --}}
-    @if (Route::has('notifications.index'))
+    @if (Route::has('notifications.index') && $canOpenNotificationPopover)
         <div class="relative" data-notification-popover-root>
             <button
                 type="button"
@@ -66,8 +69,9 @@
                     {{ $notificationBadge > 99 ? '99+' : $notificationBadge }}
                 </span>
             </button>
-
-            @include('notifications._partials.notification-popover')
+            @if ($canOpenNotificationPopover)
+                @include('notifications._partials.notification-popover')
+            @endif
         </div>
     @endif
 
