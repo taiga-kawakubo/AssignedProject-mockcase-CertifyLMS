@@ -102,7 +102,7 @@ class MeetingPackController extends Controller
 
         return redirect()
             ->route('admin.meeting-packs.index')
-            ->with('success', '新しいプランを作成しました。');
+            ->with('success', '新しい面談パックを作成しました。');
     }
 
     public function edit(MeetingPack $plan): View

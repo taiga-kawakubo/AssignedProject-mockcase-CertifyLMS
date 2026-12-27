@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-
 /**
  * 管理者が配信するお知らせと、配信対象・配信状況を保持するModel。
  *
@@ -19,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * 関連: Certification(対象資格) / User(対象ユーザー・作成者)
  */
-
 class Announcement extends Model
 {
     use HasFactory, HasUlids;

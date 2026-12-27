@@ -22,7 +22,7 @@ use Illuminate\View\View;
  *
  * indexでは既存の会話詳細へ移動し、会話がない場合は空状態の画面を表示する。
  * 教材からの相談では、本人と同じSectionに紐づく既存会話を再利用する。
- * 
+ *
  **/
 class AiChatConversationController extends Controller
 {

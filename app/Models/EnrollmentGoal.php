@@ -10,12 +10,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-
 /**
  * 受講登録ごとの個人学習目標を保持するModel。
  * achieved_atが設定されている目標を達成済みとして扱う。
  */
-
 class EnrollmentGoal extends Model
 {
     use HasFactory;
@@ -39,13 +37,14 @@ class EnrollmentGoal extends Model
         return $this->achieved_at !== null;
     }
 
-/**
- * 未達成を先にし、同じ達成状態では期限あり・期限の早い順に並べる。
- * 条件が同じ場合は、作成日時の新しい目標を先に表示する。
- *
- * @param Builder<EnrollmentGoal> $query
- * @return Builder<EnrollmentGoal>
- */
+    /**
+     * 未達成を先にし、同じ達成状態では期限あり・期限の早い順に並べる。
+     * 条件が同じ場合は、作成日時の新しい目標を先に表示する。
+     *
+     * @param Builder<EnrollmentGoal> $query
+     *
+     * @return Builder<EnrollmentGoal>
+     */
     public function scopeDisplayOrder(Builder $query): Builder
     {
         return $query

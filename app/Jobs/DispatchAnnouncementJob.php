@@ -19,7 +19,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 
-
 /**
  * お知らせの配信対象者を取得し、受信者ごとの送信Jobをバッチへ登録する。
  * 一部のJobが失敗しても他の配信を継続する。

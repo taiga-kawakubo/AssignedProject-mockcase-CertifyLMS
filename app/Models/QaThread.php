@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * 関連: User(投稿者) / Certification(対象資格) / QaReply(回答)
  */
-
 class QaThread extends Model
 {
     use HasFactory, HasUlids;
@@ -46,7 +45,6 @@ class QaThread extends Model
     /**
      * @return BelongsTo<User, $this>
      */
-
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -55,7 +53,6 @@ class QaThread extends Model
     /**
      * @return BelongsTo<Certification, $this>
      */
-
     public function certification(): BelongsTo
     {
         return $this->belongsTo(Certification::class);

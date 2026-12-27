@@ -15,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * 関連: Enrollment(対象の受講登録) / User(作成者)
  */
-
 class EnrollmentNote extends Model
 {
     use HasFactory;
