@@ -6,6 +6,7 @@ namespace App\UseCases\MockExamQuestion;
 
 use App\Models\MockExamQuestion;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * 模試問題を削除するユースケース。
@@ -17,6 +18,11 @@ final class DestroyAction
 {
     public function __invoke(MockExamQuestion $question): void
     {
+        $hasAnswer = $question->answers()->exists();
+        if ($hasAnswer) {
+            throw new ConflictHttpException('この問題は受験者の回答履歴で使用されているため、削除できません。');
+        }
+
         DB::transaction(fn () => $question->delete());
     }
 }
