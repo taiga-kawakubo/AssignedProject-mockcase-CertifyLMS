@@ -13,6 +13,7 @@ use App\Services\GeminiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * AIがタイトルを生成している間に受講生が手動で変更した場合、
  * 手動タイトルがDBに残り、送信レスポンスにも含まれることを確認する。
  */
+#[Group('external-api')]
 class SendMessageTest extends TestCase
 {
     use RefreshDatabase;

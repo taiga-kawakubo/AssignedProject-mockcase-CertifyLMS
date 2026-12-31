@@ -13,15 +13,14 @@ use App\Models\Meeting;
 use App\Models\User;
 use App\Notifications\Auth\MeetingCanceledNotification;
 use App\Services\GoogleCalendarService;
-use App\Services\GoogleOAuthService;
 use App\Services\MeetingQuotaService;
 use App\UseCases\Meeting\CancelAction;
 use App\UseCases\MeetingQuota\ConsumeQuotaAction;
 use Carbon\Carbon;
-use Google\Client;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -144,6 +143,7 @@ class CancelActionTest extends TestCase
         }
     }
 
+    #[Group('external-api')]
     public function test_deletes_the_google_event_when_canceling(): void
     {
         // Arrange
@@ -167,13 +167,14 @@ class CancelActionTest extends TestCase
             'google_calendar_event_id' => 'action-event',
         ]);
         app(ConsumeQuotaAction::class)($student, $meeting->id);
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')->once()
-            ->withArgs(fn ($request, $expectedClass) => $request->getMethod() === 'DELETE'
-                && $request->getUri()->getPath() === '/calendar/v3/calendars/primary/events/action-event')
-            ->andReturn(null);
-        $oauthService = new GoogleOAuthService($client);
-        $googleCalendarService = new GoogleCalendarService($oauthService);
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
+            ->once()
+            ->andReturnNull();
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->never();
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->never();
         $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act
@@ -187,6 +188,7 @@ class CancelActionTest extends TestCase
         Notification::assertSentTo($coach, MeetingCanceledNotification::class);
     }
 
+    #[Group('external-api')]
     public function test_preserves_the_cancellation_and_refund_when_google_deletion_fails(): void
     {
         // Arrange
@@ -210,13 +212,14 @@ class CancelActionTest extends TestCase
             'google_calendar_event_id' => 'action-event',
         ]);
         app(ConsumeQuotaAction::class)($student, $meeting->id);
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')->once()
-            ->withArgs(fn ($request, $expectedClass) => $request->getMethod() === 'DELETE'
-                && $request->getUri()->getPath() === '/calendar/v3/calendars/primary/events/action-event')
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
+            ->once()
             ->andThrow(new RuntimeException('予定削除失敗'));
-        $oauthService = new GoogleOAuthService($client);
-        $googleCalendarService = new GoogleCalendarService($oauthService);
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->never();
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->never();
         $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act

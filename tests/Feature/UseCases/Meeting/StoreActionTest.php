@@ -16,18 +16,14 @@ use App\Models\MeetingQuotaTransaction;
 use App\Models\User;
 use App\Notifications\Auth\MeetingReservedNotification;
 use App\Services\GoogleCalendarService;
-use App\Services\GoogleOAuthService;
 use App\Services\MeetingQuotaService;
 use App\UseCases\Meeting\StoreAction;
 use Carbon\Carbon;
-use Google\Client;
-use Google\Service\Calendar\Event;
-use Google\Service\Calendar\FreeBusyCalendar;
-use Google\Service\Calendar\FreeBusyResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -146,6 +142,7 @@ class StoreActionTest extends TestCase
         }
     }
 
+    #[Group('external-api')]
     public function test_creates_the_google_event_and_saves_its_id(): void
     {
         // Arrange
@@ -174,15 +171,20 @@ class StoreActionTest extends TestCase
             'calendar_id' => 'primary',
             'connected_at' => now(),
         ]);
-        $freeBusy = new FreeBusyResponse(['calendars' => ['primary' => new FreeBusyCalendar(['busy' => [], 'errors' => []])]]);
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')->withArgs(fn ($request, $expectedClass) => $request->getUri()->getPath() === '/calendar/v3/freeBusy')
-            ->twice()->andReturn($freeBusy);
-        $client->shouldReceive('execute')->withArgs(fn ($request, $expectedClass) => $request->getMethod() === 'POST'
-            && $request->getUri()->getPath() === '/calendar/v3/calendars/primary/events')
-            ->once()->andReturn(new Event(['id' => 'action-event']));
-        $oauthService = new GoogleOAuthService($client);
-        $googleCalendarService = new GoogleCalendarService($oauthService);
+
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->twice()
+            ->andReturn([]);
+
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->once()
+            ->andReturn('action-event');
+
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
+            ->never();
+
         $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act
@@ -197,6 +199,7 @@ class StoreActionTest extends TestCase
         Notification::assertSentTo($coach, MeetingReservedNotification::class);
     }
 
+    #[Group('external-api')]
     public function test_preserves_the_reservation_and_consumption_when_google_creation_fails(): void
     {
         // Arrange
@@ -225,15 +228,20 @@ class StoreActionTest extends TestCase
             'calendar_id' => 'primary',
             'connected_at' => now(),
         ]);
-        $freeBusy = new FreeBusyResponse(['calendars' => ['primary' => new FreeBusyCalendar(['busy' => [], 'errors' => []])]]);
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')->withArgs(fn ($request, $expectedClass) => $request->getUri()->getPath() === '/calendar/v3/freeBusy')
-            ->twice()->andReturn($freeBusy);
-        $client->shouldReceive('execute')->withArgs(fn ($request, $expectedClass) => $request->getMethod() === 'POST'
-            && $request->getUri()->getPath() === '/calendar/v3/calendars/primary/events')
-            ->once()->andThrow(new RuntimeException('予定登録失敗'));
-        $oauthService = new GoogleOAuthService($client);
-        $googleCalendarService = new GoogleCalendarService($oauthService);
+
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->twice()
+            ->andReturn([]);
+
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->once()
+            ->andThrow(new RuntimeException('GoogleCalendarの登録に失敗しました。', 404));
+
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
+            ->never();
+
         $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act
@@ -248,6 +256,7 @@ class StoreActionTest extends TestCase
         Notification::assertSentTo($coach, MeetingReservedNotification::class);
     }
 
+    #[Group('external-api')]
     public function test_reserves_using_lms_availability_when_google_lookup_fails(): void
     {
         // Arrange
@@ -276,15 +285,19 @@ class StoreActionTest extends TestCase
             'calendar_id' => 'primary',
             'connected_at' => now(),
         ]);
-        $freeBusy = new FreeBusyResponse(['calendars' => ['primary' => new FreeBusyCalendar(['busy' => [], 'errors' => []])]]);
-        $client = Mockery::mock(Client::class, [[]])->makePartial();
-        $client->shouldReceive('execute')->withArgs(fn ($request, $expectedClass) => $request->getUri()->getPath() === '/calendar/v3/freeBusy')
-            ->twice()->andThrow(new RuntimeException('予定照会失敗'));
-        $client->shouldReceive('execute')->withArgs(fn ($request, $expectedClass) => $request->getMethod() === 'POST'
-            && $request->getUri()->getPath() === '/calendar/v3/calendars/primary/events')
-            ->once()->andReturn(new Event(['id' => 'action-event']));
-        $oauthService = new GoogleOAuthService($client);
-        $googleCalendarService = new GoogleCalendarService($oauthService);
+
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class);
+        $googleCalendarService->shouldReceive('busyPeriods')
+            ->twice()
+            ->andThrow(new RuntimeException('GoogleCalendarの情報の取得に失敗しました。', 404));
+
+        $googleCalendarService->shouldReceive('createMeetingEvent')
+            ->once()
+            ->andReturn('action-event');
+
+        $googleCalendarService->shouldReceive('deleteMeetingEvent')
+            ->never();
+
         $this->instance(GoogleCalendarService::class, $googleCalendarService);
 
         // Act

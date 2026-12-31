@@ -15,10 +15,13 @@ use Google\Service\Calendar\Event;
 use Google\Service\Calendar\FreeBusyCalendar;
 use Google\Service\Calendar\FreeBusyResponse;
 use Google\Service\Calendar\TimePeriod;
+use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
+#[Group('external-api')]
 class GoogleCalendarServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -59,6 +62,19 @@ class GoogleCalendarServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('execute')
             ->once()
             ->andReturn($googleResponse);
@@ -111,6 +127,19 @@ class GoogleCalendarServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('execute')
             ->once()
             ->andReturn($googleResponse);
@@ -163,6 +192,19 @@ class GoogleCalendarServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('execute')
             ->once()
             ->andReturn($googleResponse);
@@ -210,6 +252,19 @@ class GoogleCalendarServiceTest extends TestCase
         $body = null;
 
         $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
         $client->shouldReceive('execute')
             ->withArgs(function ($request, $expectedClass) use (&$body, &$capturedRequest): bool {
                 $body = json_decode((string) $request->getBody(), true);
@@ -277,6 +332,18 @@ class GoogleCalendarServiceTest extends TestCase
         ]);
 
         $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
 
         $client->shouldReceive('execute')
             ->withArgs(function ($request, $expectedClass) use (&$body, &$capturedRequest): bool {
@@ -303,5 +370,241 @@ class GoogleCalendarServiceTest extends TestCase
             'https://www.googleapis.com/calendar/v3/calendars/primary/events/test-event-123',
             $url
         );
+    }
+
+    public function test_create_meeting_event_throws_when_the_event_id_is_missing(): void
+    {
+        // Arrange
+        $now = now()->startOfSecond();
+        $this->travelTo($now);
+
+        $user = User::factory()->coach()->create();
+        $student = User::factory()->student()->create();
+        $credential = $user->googleCredential()->create([
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'google_sub' => 'test-account-123',
+            'expires_at' => $now->copy()->addHour(),
+            'calendar_id' => 'primary',
+            'connected_at' => $now,
+        ]);
+
+        $start = Carbon::parse('2026-10-23 10:00:00', 'Asia/Tokyo');
+
+        $meeting = Meeting::factory()->reserved()->forCoach($user)->forStudent($student)->create([
+            'scheduled_at' => $start,
+        ]);
+
+        $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
+        $googleResponse = new Event([]);
+
+        $client->shouldReceive('execute')
+            ->once()
+            ->andReturn($googleResponse);
+
+        $oauthService = new GoogleOAuthService($client);
+
+        $service = new GoogleCalendarService($oauthService);
+
+        // Assert
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('GoogleCalendarの登録に失敗しました。');
+
+        // Act
+        $service->createMeetingEvent($credential, $meeting);
+    }
+
+    public function test_create_meeting_event_succeeds_after_refreshing_an_expired_token(): void
+    {
+        // Arrange
+        $now = now()->startOfSecond();
+        $this->travelTo($now);
+
+        $user = User::factory()->coach()->create();
+        $student = User::factory()->student()->create();
+        $credential = $user->googleCredential()->create([
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'google_sub' => 'test-account-123',
+            'expires_at' => $now->copy()->subHour(),
+            'calendar_id' => 'primary',
+            'connected_at' => $now,
+        ]);
+
+        $start = Carbon::parse('2026-10-23 10:00:00', 'Asia/Tokyo');
+
+        $meeting = Meeting::factory()->reserved()->forCoach($user)->forStudent($student)->create([
+            'scheduled_at' => $start,
+        ]);
+
+        $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
+        $googleResponse = new Event(['id' => 'test-event-123']);
+        $tokens = [
+            'access_token' => 'refreshed-access-token',
+            'expires_in' => 3600,
+        ];
+
+        $client->shouldReceive('fetchAccessTokenWithRefreshToken')
+            ->once()
+            ->with($credential->refresh_token)
+            ->andReturn($tokens);
+
+        $client->shouldReceive('execute')
+            ->once()
+            ->andReturn($googleResponse);
+
+        $oauthService = new GoogleOAuthService($client);
+        $service = new GoogleCalendarService($oauthService);
+
+        // Act
+        $result = $service->createMeetingEvent($credential, $meeting);
+
+        // Assert
+        $this->assertSame('test-event-123', $result);
+        $credential->refresh();
+        $this->assertSame('refreshed-access-token', $credential->access_token);
+        $this->assertSame(
+            'refreshed-access-token',
+            $client->getAccessToken()['access_token'],
+        );
+    }
+
+    public function test_create_meeting_event_does_not_send_a_request_when_token_refresh_fails(): void
+    {
+        // Arrange
+        $now = now()->startOfSecond();
+        $this->travelTo($now);
+
+        $user = User::factory()->coach()->create();
+        $student = User::factory()->student()->create();
+        $credential = $user->googleCredential()->create([
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'google_sub' => 'test-account-123',
+            'expires_at' => $now->copy()->subHour(),
+            'calendar_id' => 'primary',
+            'connected_at' => $now,
+        ]);
+
+        $start = Carbon::parse('2026-10-23 10:00:00', 'Asia/Tokyo');
+
+        $meeting = Meeting::factory()->reserved()->forCoach($user)->forStudent($student)->create([
+            'scheduled_at' => $start,
+        ]);
+
+        $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
+        $tokens = [
+            'error' => 'invalid_grant',
+        ];
+
+        $client->shouldReceive('fetchAccessTokenWithRefreshToken')
+            ->once()
+            ->with($credential->refresh_token)
+            ->andReturn($tokens);
+
+        $client->shouldNotReceive('execute');
+
+        $oauthService = new GoogleOAuthService($client);
+        $service = new GoogleCalendarService($oauthService);
+
+        // Assert
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Googleのトークン取得に失敗しました。');
+
+        // Act
+        $service->createMeetingEvent($credential, $meeting);
+    }
+
+    public function test_delete_meeting_event_propagates_a_not_found_error(): void
+    {
+        // Arrange
+        $now = now()->startOfSecond();
+        $this->travelTo($now);
+
+        $user = User::factory()->coach()->create();
+        $student = User::factory()->student()->create();
+        $credential = $user->googleCredential()->create([
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'google_sub' => 'test-account-123',
+            'expires_at' => $now->copy()->addHour(),
+            'calendar_id' => 'primary',
+            'connected_at' => $now,
+        ]);
+
+        $start = Carbon::parse('2026-10-23 10:00:00', 'Asia/Tokyo');
+
+        $meeting = Meeting::factory()->reserved()->forCoach($user)->forStudent($student)->create([
+            'scheduled_at' => $start,
+            'google_calendar_event_id' => 'test-event-123',
+        ]);
+
+        $client = Mockery::mock(Client::class, [[]])->makePartial();
+        foreach ([
+            'execute',
+            'fetchAccessTokenWithRefreshToken',
+            'fetchAccessTokenWithAuthCode',
+            'verifyIdToken',
+        ] as $method) {
+            $client->shouldReceive($method)
+                ->byDefault()
+                ->andThrow(new \RuntimeException(
+                    "Google Clientの{$method}にモックが設定されていません。",
+                ));
+        }
+
+        $client->shouldReceive('execute')
+            ->once()
+            ->andThrow(new GoogleServiceException('Not Found', 404));
+
+        $oauthService = new GoogleOAuthService($client);
+
+        $service = new GoogleCalendarService($oauthService);
+
+        // Assert
+        $this->expectException(GoogleServiceException::class);
+        $this->expectExceptionCode(404);
+
+        // Act
+        $service->deleteMeetingEvent($credential, $meeting);
     }
 }

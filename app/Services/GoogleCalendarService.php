@@ -13,7 +13,7 @@ use Google\Service\Calendar\FreeBusyCalendar;
 use Google\Service\Calendar\FreeBusyRequest;
 use RuntimeException;
 
-final class GoogleCalendarService
+class GoogleCalendarService
 {
     public function __construct(
         private readonly GoogleOAuthService $oauthService,
