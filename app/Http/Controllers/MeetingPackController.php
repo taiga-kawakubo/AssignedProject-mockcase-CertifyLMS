@@ -59,6 +59,11 @@ class MeetingPackController extends Controller
         $plan->load([
             'createdBy',
             'updatedBy',
+            'payments' => fn ($payments) => $payments
+                ->with('user')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(20),
         ]);
 
         $plan->loadCount([

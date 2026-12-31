@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Http\MeetingPack;
 
 use App\Enums\MeetingPackStatus;
+use App\Enums\PaymentStatus;
 use App\Models\MeetingPack;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -81,6 +83,47 @@ class CrudTest extends TestCase
             ->assertViewIs('meeting-pack.management.show')
             ->assertViewHas('plan', fn (MeetingPack $viewPlan): bool => $viewPlan->is($pack))
             ->assertSeeText($pack->name);
+    }
+
+    public function test_pack_detail_shows_only_the_latest_twenty_payments_and_counts_all_completed_purchases(): void
+    {
+        // Arrange
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->student()->create();
+        $pack = MeetingPack::factory()->published()->create();
+        $paymentIds = [];
+
+        foreach (range(0, 26) as $index) {
+            $status = match ($index) {
+                0 => PaymentStatus::Pending,
+                1 => PaymentStatus::Failed,
+                default => PaymentStatus::Succeeded,
+            };
+
+            $createdAt = now()->subMinutes($index);
+            $payment = Payment::create([
+                'user_id' => $student->id,
+                'meeting_pack_id' => $pack->id,
+                'status' => $status,
+                'amount' => $pack->price,
+                'quantity' => $pack->meeting_count,
+                'stripe_checkout_session_id' => 'cs_test_pack_history_'.$index,
+                'paid_at' => $status === PaymentStatus::Succeeded ? $createdAt : null,
+            ]);
+            $payment->forceFill(['created_at' => $createdAt])->save();
+            $paymentIds[] = $payment->id;
+        }
+
+        // Act
+        $response = $this->actingAs($admin)->get(route('admin.meeting-packs.show', $pack));
+
+        // Assert
+        $response->assertOk();
+        $viewPlan = $response->viewData('plan');
+
+        $this->assertSame(25, (int) $viewPlan->payments_count);
+        $this->assertCount(20, $viewPlan->payments);
+        $this->assertSame(array_slice($paymentIds, 0, 20), $viewPlan->payments->pluck('id')->all());
     }
 
     public function test_admin_can_open_create_and_edit_forms(): void
