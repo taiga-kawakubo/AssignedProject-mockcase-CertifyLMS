@@ -19,6 +19,10 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 
+/**
+ * お知らせの配信対象者を取得し、受信者ごとの送信Jobをバッチへ登録する。
+ * 一部のJobが失敗しても他の配信を継続する。
+ */
 class DispatchAnnouncementJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -55,6 +59,7 @@ class DispatchAnnouncementJob implements ShouldQueue
         } else {
             Bus::batch($jobs)
                 ->allowFailures()
+                // 全対象の処理が一巡した日時を記録する。全員への送信成功を意味しない。
                 ->finally(function (Batch $batch) use ($announcementId) {
                     $announcement = Announcement::find($announcementId);
                     if ($announcement !== null) {

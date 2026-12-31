@@ -108,7 +108,7 @@ class GoogleCredentialController extends Controller
                 ->with('error', 'Googleカレンダーの連携を完了できませんでした。');
         }
 
-        // リフレッシュトークンが存在しない場合、同じGoogleアカウントの保存済みトークンを変わりに使用する処理。
+        // リフレッシュトークンが存在しない場合、同じGoogleアカウントの保存済みトークンを代わりに使用する処理。
         $refreshToken = $tokens['refresh_token'] ?? null;
         $existingCredential = $user->googleCredential;
         $googleSub = $tokens['google_sub'];
@@ -135,7 +135,6 @@ class GoogleCredentialController extends Controller
                 ->with('error', 'Googleカレンダーの連携を完了できませんでした。');
         }
 
-        // Googleカレンダーの連携情報を保存する
         try {
             $expiresAt = now()->addSeconds($tokens['expires_in']);
 

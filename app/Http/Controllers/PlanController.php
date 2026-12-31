@@ -15,6 +15,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * 管理者向けの受講プランマスタ管理Controller。
+ * 一覧・詳細表示、作成・更新・削除、公開・アーカイブ・下書きへの復帰を扱う。
+ */
 class PlanController extends Controller
 {
     public function index(IndexRequest $request): View
@@ -86,7 +90,7 @@ class PlanController extends Controller
         $validated = $request->validated();
         $adminId = $request->user()->id;
 
-        $plan = Plan::create([
+        Plan::create([
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'duration_days' => $validated['duration_days'],
@@ -97,7 +101,7 @@ class PlanController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.plans.show', $plan)
+            ->route('admin.plans.index')
             ->with('success', '新しい受講プランを作成しました。');
     }
 

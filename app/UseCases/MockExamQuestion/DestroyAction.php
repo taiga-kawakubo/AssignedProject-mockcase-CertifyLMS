@@ -13,6 +13,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  *
  * 過去の MockExamAnswer から参照されている場合は外部キー制約(restrictOnDelete)で削除が阻止される
  * ため、採点済セッションの整合性は DB レベルで保護される。
+ * 回答履歴がある場合は削除せず、HTTP 409で理由を案内する。
+ * 外部キー制約でも、回答履歴から参照される問題の削除を防止する。
  */
 final class DestroyAction
 {

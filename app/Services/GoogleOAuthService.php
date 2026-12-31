@@ -10,6 +10,10 @@ use Google\Service\Calendar;
 use GuzzleHttp\Client as GuzzleClient;
 use RuntimeException;
 
+/**
+ * Google連携の認可URL生成・認可コード交換・認証済みClientの準備を担当する。
+ * アクセストークンの期限が近い場合は更新し、資格情報へ保存する。
+ */
 class GoogleOAuthService
 {
     private Client $client;

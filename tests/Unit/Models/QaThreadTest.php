@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * QaThreadモデルのリレーションとキャストを検証するUnitテスト。
- * 2 リレーション (user / replies / certification) ＋　2 cast(status / resolved_at)を網羅する。
+ * 3 リレーション (user / replies / certification) ＋　2 cast(status / resolved_at)を網羅する。
  */
 class QaThreadTest extends TestCase
 {

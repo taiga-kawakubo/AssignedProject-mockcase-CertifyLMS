@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * QaReplyモデルのリレーションを検証するUnitテスト。
- * 2 リレーション (certification / chapters) を網羅する。
+ * 2 リレーション（thread / user）を網羅する。
  */
 class QaReplyTest extends TestCase
 {

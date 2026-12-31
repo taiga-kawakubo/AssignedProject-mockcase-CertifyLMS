@@ -13,6 +13,10 @@ use Google\Service\Calendar\FreeBusyCalendar;
 use Google\Service\Calendar\FreeBusyRequest;
 use RuntimeException;
 
+/**
+ * Googleカレンダーの予定あり時間帯の取得と、面談予定の登録・削除を担当する。
+ * Google連携の認証とトークン更新はGoogleOAuthServiceへ委譲する。
+ */
 class GoogleCalendarService
 {
     public function __construct(

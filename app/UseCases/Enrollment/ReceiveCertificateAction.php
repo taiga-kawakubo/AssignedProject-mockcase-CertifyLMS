@@ -21,11 +21,18 @@ use Illuminate\Support\Facades\DB;
  * Controller の `$this->authorize('receiveCertificate', $enrollment)` で本人 + status==Learning を判定済の前提。
  * 本 Action はデータ整合性(`CompletionEligibilityService` の合格判定)のみ実施し、認可は Policy 側に委譲する。
  *
- * 処理フロー(すべて DB::transaction() 内):
- * 1. CompletionEligibilityService::isEligible でガード(false なら CompletionNotEligibleException 409)
- * 2. Enrollment を status=passed / passed_at=now() に更新
- * 3. EnrollmentStatusLog 記録(from=learning / to=passed / changed_by=本人 / reason='受講生による修了証受領')
- * 4. IssueCertificateAction を呼んで Certificate 発行
+ * トランザクション開始前:
+ * - 受講状態がLearningであることを確認する。
+ * - CompletionEligibilityServiceで修了条件を満たすことを確認する。
+ *
+ * トランザクション内:
+ * 1. Enrollmentを合格状態に更新し、合格日時を保存する。
+ * 2. EnrollmentStatusLogに状態遷移を記録する。
+ * 3. IssueCertificateActionで修了証レコードを発行する。
+ * 4. CertificatePdfServiceでPDFを生成・保存する。
+ *
+ * PDF保存に失敗した場合はDB更新をロールバックする。
+ * ただし、保存済みファイル自体はDBのロールバック対象外。
  *
  * 修了通知は送らない: 本人の操作直後のリダイレクト先画面で修了証 PDF DL リンクを提示するため、別途通知は冗長。
  */

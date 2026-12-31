@@ -8,11 +8,11 @@ use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\User;
 
+/**
+ * 全受講生、資格受講生、対象の受講生への通知の認可ルール。admin のみ全操作可能。
+ */
 class AnnouncementPolicy
 {
-    /**
-     * 全受講生、資格受講生、対象の受講生への通知の認可ルール。admin のみ全操作可能。
-     */
     public function viewAny(User $auth): bool
     {
         return $auth->role === UserRole::Admin;

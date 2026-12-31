@@ -14,6 +14,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * 管理者向けの面談パックマスタ管理Controller。
+ * 一覧・詳細表示、作成・更新・削除、公開・アーカイブ・下書きへの復帰を扱う。
+ */
 class MeetingPackController extends Controller
 {
     public function index(IndexRequest $request): View
@@ -103,7 +107,7 @@ class MeetingPackController extends Controller
 
         return redirect()
             ->route('admin.meeting-packs.index')
-            ->with('success', '新しいプランを作成しました。');
+            ->with('success', '新しい面談パックを作成しました。');
     }
 
     public function edit(MeetingPack $plan): View

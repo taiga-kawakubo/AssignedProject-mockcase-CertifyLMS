@@ -14,6 +14,11 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/**
+ * 管理者向けのお知らせ作成・配信履歴の閲覧を扱うController。
+ *
+ * お知らせを保存して配信Jobをキューへ登録し、実際の配信はWorkerへ委ねる。
+ */
 class AnnouncementManagementController extends Controller
 {
     public function index(): View

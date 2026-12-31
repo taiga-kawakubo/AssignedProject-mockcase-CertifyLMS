@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * `status=reserved` で即時確定する(コーチによる承認フローはない)。
  * scheduled_at は開始時刻のみ保持し、終了時刻は常に `scheduled_at + 60 分` とする運用(NFR で 60 分固定)。
  *
- * (coach_id, scheduled_at) UNIQUE で同コーチ × 同時刻の二重予約を DB レベルで禁止し、
+ * 同一コーチ・同時刻の二重予約は、予約処理側の行ロックとロック後の再確認で防止する。
  * Action 内の race condition は INSERT 失敗を `MeetingNoAvailableCoachException` に変換することで吸収する。
  */
 return new class extends Migration
@@ -36,6 +36,7 @@ return new class extends Migration
                 ->nullable()
                 ->constrained('meeting_quota_transactions')
                 ->nullOnDelete();
+            // 通知のタイミング・受信者・チャネルごとに送信済み日時を保持し、成功済みの通知の再送を防ぐ。
             $table->dateTime('eve_student_database_notified_at')->nullable()->default(null);
             $table->dateTime('eve_student_email_notified_at')->nullable()->default(null);
             $table->dateTime('eve_coach_database_notified_at')->nullable()->default(null);
@@ -44,6 +45,7 @@ return new class extends Migration
             $table->dateTime('one_hour_before_student_email_notified_at')->nullable()->default(null);
             $table->dateTime('one_hour_before_coach_database_notified_at')->nullable()->default(null);
             $table->dateTime('one_hour_before_coach_email_notified_at')->nullable()->default(null);
+            // Google側の予定を削除する際に使用するイベントID。未連携・登録失敗時はnull。
             $table->string('google_calendar_event_id')->nullable()->default(null);
 
             $table->timestamps();

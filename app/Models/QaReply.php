@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * 質問スレッドに投稿された回答。
+ *
+ * 関連: QaThread(回答先の質問) / User(回答者)
+ */
 class QaReply extends Model
 {
     use HasFactory, HasUlids;
@@ -27,6 +32,9 @@ class QaReply extends Model
         return $this->belongsTo(QaThread::class, 'qa_thread_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

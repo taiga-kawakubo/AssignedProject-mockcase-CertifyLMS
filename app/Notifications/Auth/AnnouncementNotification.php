@@ -10,6 +10,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/**
+ * 管理者のお知らせのDB通知データとメール内容を組み立てる。
+ * SendAnnouncementJobからチャネル別にsendNow()で送信する。
+ */
 class AnnouncementNotification extends Notification implements ShouldQueue
 {
     use Queueable;

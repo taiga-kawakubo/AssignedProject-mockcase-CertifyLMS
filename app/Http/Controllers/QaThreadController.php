@@ -15,6 +15,10 @@ use App\Models\QaThread;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/**
+ * 受講生・コーチ向けの質問掲示板の閲覧と、投稿者による質問管理を扱うController。
+ * 質問の作成・編集・削除と、解決済み／未解決の切り替えを提供する。
+ */
 class QaThreadController extends Controller
 {
     public function index(IndexRequest $request): View

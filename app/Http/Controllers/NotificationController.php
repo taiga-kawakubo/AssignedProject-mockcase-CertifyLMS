@@ -8,6 +8,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * 本人の通知一覧・詳細表示と既読化を扱うWeb画面用Controller。
+ *
+ * 個別既読化後は通知の遷移先へ移動し、全件既読化後は通知一覧へ戻る。
+ * ポップオーバー向けのJSON応答はAPI側Controllerが担当する。
+ */
 class NotificationController extends Controller
 {
     public function index(Request $request): View
