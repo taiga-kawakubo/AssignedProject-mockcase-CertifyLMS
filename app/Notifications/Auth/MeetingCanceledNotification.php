@@ -6,12 +6,17 @@ namespace App\Notifications\Auth;
 
 use App\Models\Meeting;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class MeetingCanceledNotification extends Notification
+class MeetingCanceledNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    public int $tries = 4;
+
+    public array $backoff = [10, 30, 60];
 
     private Meeting $meeting;
 

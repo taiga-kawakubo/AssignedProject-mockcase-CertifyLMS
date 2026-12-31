@@ -94,6 +94,37 @@ http://localhost:8000 にアクセスし、下記の[ログインアカウント
 
 アプリケーションが送信するメール（招待メールなど）はすべて Mailpit に届きます。実際のメールは送信されません。
 
+## 通知・メール配信のキュー運用
+
+通知・メールは DB キューで非同期処理します。Sail 起動後、`.env` の `QUEUE_CONNECTION=database` を確認し、既存環境では最新の Migration を適用してください。
+
+```bash
+sail artisan migrate
+sail artisan config:clear
+```
+
+### Worker の起動
+
+アプリケーションとは別のターミナルで、以下を起動したままにします。
+
+```bash
+sail artisan queue:work
+```
+
+Worker が停止している間は、Job が `jobs` テーブルに残り、通知・メールの配信は進みません。停止は `Ctrl+C`、コード変更後は `sail artisan queue:restart` で既存 Worker を終了させ、再起動します。
+
+### 失敗 Job の確認・再投入
+
+通知・招待メール・個別のお知らせ配信では、初回を含む最大4回の試行と、10秒・30秒・60秒の段階的な待機を設定しています。最終的に失敗した Job は `failed_jobs` に記録されます。
+
+```bash
+sail artisan queue:failed                   # 失敗 Job の一覧
+sail artisan queue:retry <JobのUUID>        # 指定 Job をキューへ再投入
+sail artisan queue:retry-batch <バッチID>   # バッチ内の失敗 Job を再投入
+```
+
+`queue:failed` で対象を確認し、失敗原因を解消してから再投入してください。バッチIDは `job_batches` テーブルで確認できます。再投入した Job は稼働中の Worker が処理します。既に送信済みのメールが重複しないかにも注意し、必要な Job だけを再投入してください。
+
 ## ログインアカウント
 
 `migrate:fresh --seed` 後、以下の固定アカウントが使えます（パスワードはすべて `password`）。

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\ContentStatus;
+use App\Models\Chapter;
 use App\Models\Enrollment;
 use App\Models\Part;
-use App\Models\Chapter;
 use App\Services\Learning\ProgressSummary;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -141,7 +141,7 @@ final class LearningProgressService
      * 受講中の各 Enrollment の Section 単位完了率を 1 クエリでまとめて算出する (N+1 回避)。
      * 戻り値のキーは Enrollment.id、値は Section 単位の完了率(0.0〜1.0、未集計時 0.0)。
      *
-     * @param \Illuminate\Database\Eloquent\Collection<int, Enrollment> $enrollments
+     * @param Collection<int, Enrollment> $enrollments
      *
      * @return array<string, float>
      */

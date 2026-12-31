@@ -6,14 +6,19 @@ namespace App\Notifications\Auth;
 
 use App\Models\QaThread;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class QaReplyReceivedNotification extends Notification
+class QaReplyReceivedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
     private QaThread $thread;
+
+    public int $tries = 4;
+
+    public array $backoff = [10, 30, 60];
 
     /**
      * Create a new notification instance.

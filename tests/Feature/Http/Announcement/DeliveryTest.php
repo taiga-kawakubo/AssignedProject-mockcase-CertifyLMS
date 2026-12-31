@@ -86,6 +86,13 @@ class DeliveryTest extends TestCase
             ->learning()
             ->create();
 
+        $passedStudent = User::factory()->student()->inProgress()->create();
+        Enrollment::factory()
+            ->for($passedStudent)
+            ->for($certification)
+            ->passed()
+            ->create();
+
         // Act
         $response = $this->actingAs($admin)
             ->post(route('admin.announcements.store'), [
@@ -107,6 +114,11 @@ class DeliveryTest extends TestCase
 
         Notification::assertNotSentTo(
             $otherStudent,
+            AnnouncementNotification::class
+        );
+
+        Notification::assertNotSentTo(
+            $passedStudent,
             AnnouncementNotification::class
         );
 
@@ -180,6 +192,12 @@ class DeliveryTest extends TestCase
     private function assertDispatchContinuesAfterFailure(string $failedChannel, int $expectedCount): void
     {
         // Arrange
+        config([
+            'queue.default' => 'database',
+            'mail.default' => 'array',
+        ]);
+        $this->travelTo(now()->startOfSecond());
+
         $admin = User::factory()->admin()->create();
         $students = User::factory()->count(2)->student()->inProgress()->create();
         $failedRecipientId = null;
@@ -220,6 +238,20 @@ class DeliveryTest extends TestCase
 
         // Assert
         $response->assertRedirect(route('admin.announcements.index'));
+        $this->assertNull($failedRecipientId);
+        $this->assertDatabaseCount('jobs', 1);
+
+        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])
+            ->assertSuccessful();
+        $this->assertDatabaseCount('jobs', 2);
+
+        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])
+            ->assertSuccessful();
+        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('jobs', 1);
+        $this->assertDatabaseCount('failed_jobs', 0);
         $this->assertNotNull($failedRecipientId);
         $failedStudent = $students->firstWhere('id', $failedRecipientId);
         $nextStudent = $students->first(fn (User $student): bool => $student->id !== $failedRecipientId);
@@ -232,6 +264,23 @@ class DeliveryTest extends TestCase
 
         $announcement = Announcement::query()->sole();
         $this->assertSame($expectedCount, $announcement->dispatched_count);
+        $this->assertNull($announcement->dispatched_at);
+
+        $this->travel(10)->seconds();
+        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('failed_jobs', 0);
+        $this->assertSame(1, $failedStudent->notifications()->count());
+        $this->assertSame(1, $nextStudent->notifications()->count());
+        $this->assertSame(
+            $failedChannel === 'mail'
+                ? [$failedRecipientId, $nextStudent->id, $failedRecipientId]
+                : [$nextStudent->id, $failedRecipientId],
+            $mailAttempts,
+        );
+        $this->assertSame(2, $announcement->refresh()->dispatched_count);
         $this->assertNotNull($announcement->dispatched_at);
     }
 }
